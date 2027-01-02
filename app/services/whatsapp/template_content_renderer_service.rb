@@ -1,5 +1,7 @@
 class Whatsapp::TemplateContentRendererService
-  def initialize(content:, body_params:, value_renderer:, message_drops:)
+  # Without value_renderer and message_drops (a machine-written text) only the variables of the template
+  # are filled, with their values as written.
+  def initialize(content:, body_params:, value_renderer: nil, message_drops: nil)
     @content = content
     @body_params = body_params
     @value_renderer = value_renderer
@@ -9,7 +11,7 @@ class Whatsapp::TemplateContentRendererService
 
   def perform
     content_to_render, replacements, replacement_pattern = prepare_content
-    rendered_content = Liquid::Template.parse(modified_liquid_content(content_to_render)).render(@message_drops)
+    rendered_content = render(content_to_render)
     return rendered_content unless replacement_pattern
 
     rendered_content.gsub(replacement_pattern) { |placeholder| replacements.fetch(placeholder) }
@@ -33,8 +35,18 @@ class Whatsapp::TemplateContentRendererService
     return placeholder unless parameter_present || key.match?(/\A(?:\d+|[a-z][a-z0-9_]*)\z/)
 
     replacement_key = "#{replacement_prefix}#{replacements.length}__"
-    replacements[replacement_key] = parameter_present ? display_value(@value_renderer.call(@body_params[key])) : placeholder
+    replacements[replacement_key] = parameter_present ? display_value(value_of(key)) : placeholder
     replacement_key
+  end
+
+  def value_of(key)
+    @value_renderer ? @value_renderer.call(@body_params[key]) : @body_params[key]
+  end
+
+  def render(content)
+    return content unless @message_drops
+
+    Liquid::Template.parse(modified_liquid_content(content)).render(@message_drops)
   end
 
   def display_value(rendered_value)

@@ -705,6 +705,46 @@ RSpec.describe 'Conversations API', type: :request do
         expect(response).to have_http_status(:success)
       end
     end
+
+    context 'when the first message is a WhatsApp template' do
+      let(:agent) { create(:user, account: account, role: :agent, auto_offline: false) }
+      let(:bot) { create(:agent_bot, account: account) }
+      let(:channel) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false) }
+      let(:whatsapp_contact) { create(:contact, account: account, name: 'Ana Lima') }
+      let(:source) { create(:contact_inbox, contact: whatsapp_contact, inbox: channel.inbox) }
+      let(:text) { 'Your package has been shipped. It will be delivered in %s business days.' }
+      let(:params) do
+        { source_id: source.source_id, inbox_id: channel.inbox.id,
+          message: { content: format(text, '{{1}}'),
+                     template_params: { name: 'sample_shipping_confirmation', language: 'en_US', content_mode: 'raw_template',
+                                        processed_params: { body: { '1' => '{{contact.name}}' } } } } }
+      end
+
+      def first_message
+        channel.inbox.conversations.last.messages.where.not(message_type: :activity).last
+      end
+
+      before do
+        allow(Rails.configuration.dispatcher).to receive(:dispatch)
+        create(:inbox_member, user: agent, inbox: channel.inbox)
+      end
+
+      it 'fills the variables in the values when a person starts it' do
+        post "/api/v1/accounts/#{account.id}/conversations", headers: agent.create_new_auth_token, params: params, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(first_message.content).to eq(format(text, 'Ana Lima'))
+        expect(first_message.additional_attributes.dig('template_params', 'processed_params')).to eq('body' => { '1' => 'Ana Lima' })
+      end
+
+      it 'keeps the values as written when a bot starts it' do
+        post "/api/v1/accounts/#{account.id}/conversations", headers: { api_access_token: bot.access_token.token }, params: params, as: :json
+
+        expect(response).to have_http_status(:success)
+        expect(first_message.content).to eq(format(text, '{{contact.name}}'))
+        expect(first_message.additional_attributes.dig('template_params', 'processed_params')).to eq('body' => { '1' => '{{contact.name}}' })
+      end
+    end
   end
 
   describe 'POST /api/v1/accounts/{account.id}/conversations/:id/toggle_status' do

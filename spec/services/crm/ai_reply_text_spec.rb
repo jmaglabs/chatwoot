@@ -94,8 +94,8 @@ RSpec.describe 'AI text sent to customers' do # rubocop:disable RSpec/DescribeCl
   describe 'what a bot writes through the builder' do
     let(:bot) { create(:agent_bot, account: account) }
 
-    def post_message(sender, params)
-      Messages::MessageBuilder.new(sender, conversation, ActionController::Parameters.new(params)).perform
+    def post_message(sender, params, to: conversation)
+      Messages::MessageBuilder.new(sender, to, ActionController::Parameters.new(params)).perform
     end
 
     it 'goes as written through the API, while a person still fills variables' do
@@ -107,16 +107,6 @@ RSpec.describe 'AI text sent to customers' do # rubocop:disable RSpec/DescribeCl
       message = post_message(bot, { content: 'Use {{account.name}} ![a](https://example.com/a.png)', message_type: 'template' })
 
       expect(message.content).to eq('Use {{account.name}} [a](https://example.com/a.png)')
-    end
-
-    it 'keeps the rendering of a template only in a WhatsApp inbox' do
-      params = { content: ai_text, template_params: { name: 'x' } }
-      channel = create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false)
-      thread = create(:conversation, account: account, inbox: channel.inbox)
-
-      expect(post_message(bot, params).content).to eq(ai_text)
-      expect(Messages::MessageBuilder.new(bot, thread, ActionController::Parameters.new(params)).perform.content)
-        .to eq('Use Clínica Teste no campo.')
     end
 
     it 'goes as written also in the body of an email' do
@@ -147,6 +137,121 @@ RSpec.describe 'AI text sent to customers' do # rubocop:disable RSpec/DescribeCl
       processor.send(:create_conversation, conversation.messages.incoming.last, { content: ai_text })
 
       expect(conversation.messages.outgoing.last.content).to eq(ai_text)
+    end
+
+    describe 'in a WhatsApp template' do
+      let(:channel) { create(:channel_whatsapp, account: account, sync_templates: false, validate_provider_config: false) }
+      let(:thread) { create(:conversation, account: account, inbox: channel.inbox, contact: contact, assignee: nil) }
+      let(:template_text) { 'Your package has been shipped. It will be delivered in {{1}} business days.' }
+      let(:filled) { 'Use Clínica Teste no campo.' }
+
+      def template(value, **details)
+        { name: 'sample_shipping_confirmation', language: 'en_US', processed_params: { body: { '1' => value } } }.merge(details)
+      end
+
+      def values(message)
+        message.additional_attributes.dig('template_params', 'processed_params')
+      end
+
+      it 'sends the values as written, while a person still fills variables' do
+        params = { content: template_text.sub('{{1}}', '3'), template_params: template(ai_text) }
+
+        expect(values(post_message(bot, params, to: thread))).to eq('body' => { '1' => ai_text })
+        expect(values(post_message(person, params, to: thread))).to eq('body' => { '1' => filled })
+      end
+
+      it 'keeps the text as written, while a person still fills variables' do
+        params = { content: ai_text, template_params: template('3') }
+
+        expect(post_message(bot, params, to: thread).content).to eq(ai_text)
+        expect(post_message(person, params, to: thread).content).to eq(filled)
+      end
+
+      it 'puts the values as written in the text of the template', :aggregate_failures do
+        params = { content: "#{template_text} {{contact.name}}", template_params: template(ai_text, content_mode: 'raw_template') }
+        message = post_message(bot, params, to: thread)
+
+        expect(message.content).to eq("#{template_text.sub('{{1}}', ai_text)} {{contact.name}}")
+        expect(message.additional_attributes['template_params']).to include('content_mode' => 'rendered',
+                                                                            'processed_params' => { 'body' => { '1' => ai_text } })
+        expect(message.template_preview['body']).to eq(template_text.sub('{{1}}', ai_text))
+        expect(post_message(person, params, to: thread).content).to eq("#{template_text.sub('{{1}}', filled)} Bia Souza")
+      end
+
+      it 'keeps an image as a link in what the conversation shows, with the values as written', :aggregate_failures do
+        shown = template_text.sub('{{1}}', '[foto](https://example.com/a.png)')
+
+        ['![foto](https://example.com/a.png)', '!<[foto](https://example.com/a.png)'].each do |value|
+          message = post_message(bot, { content: template_text, template_params: template(value, content_mode: 'raw_template') }, to: thread)
+
+          expect(values(message)).to eq('body' => { '1' => value })
+          expect([message.content, message.template_preview['body']]).to all(eq(shown))
+        end
+      end
+
+      it 'goes to WhatsApp with the values as written' do
+        value = "#{ai_text} ![foto](https://example.com/a.png)"
+        sent_values = [{ 'type' => 'text', 'text' => value }]
+        sent = stub_request(:post, 'https://waba.360dialog.io/v1/messages')
+               .with { |request| JSON.parse(request.body).dig('template', 'components', 0, 'parameters') == sent_values }
+               .to_return(status: 200, body: { messages: [{ id: 'wamid.1' }] }.to_json, headers: { 'content-type' => 'application/json' })
+        message = post_message(bot, { content: template_text, template_params: template(value, content_mode: 'raw_template') }, to: thread)
+
+        Whatsapp::SendOnWhatsappService.new(message: message).perform
+
+        expect(sent).to have_been_requested
+      end
+
+      it 'is so for a message of type template and for one posted in the name of a bot' do
+        params = { content: template_text.sub('{{1}}', '3'), template_params: template(ai_text) }
+        messages = [post_message(bot, params.merge(message_type: 'template'), to: thread),
+                    post_message(person, params.merge(sender_type: 'AgentBot', sender_id: bot.id), to: thread)]
+
+        expect(messages.map { |message| values(message) }).to all(eq('body' => { '1' => ai_text }))
+      end
+
+      it 'still fills variables in a message of type template posted by a person' do
+        params = { content: template_text.sub('{{1}}', '3'), template_params: template(ai_text), message_type: 'template' }
+        messages = [post_message(person, params, to: thread),
+                    post_message(person, params.merge(sender_type: 'AgentBot', sender_id: bot.id), to: thread)]
+
+        expect(messages.map { |message| values(message) }).to all(eq('body' => { '1' => filled }))
+      end
+
+      it 'is so for what a chatbot integration sends' do
+        processor = Integrations::Dialogflow::ProcessorService.new(event_name: 'message.created', hook: nil, event_data: {})
+        incoming = create(:message, account: account, inbox: channel.inbox, conversation: thread, message_type: :incoming, sender: contact)
+        payload = { 'content' => ai_text, 'additional_attributes' => { 'template_params' => template(ai_text).deep_stringify_keys } }
+
+        processor.send(:create_conversation, incoming, payload)
+
+        expect(thread.messages.outgoing.last).to have_attributes(content: ai_text)
+        expect(values(thread.messages.outgoing.last)).to eq('body' => { '1' => ai_text })
+      end
+
+      it 'is so in a Twilio WhatsApp inbox and in an inbox without templates', :aggregate_failures do
+        params = { content: ai_text, template_params: { name: 'x', processed_params: { '1' => ai_text } } }
+
+        [create(:channel_twilio_sms, :whatsapp, account: account).inbox, inbox].each do |other|
+          other_thread = create(:conversation, account: account, inbox: other, contact: contact)
+
+          expect(post_message(bot, params, to: other_thread)).to have_attributes(content: ai_text)
+          expect(values(other_thread.messages.last)).to eq('1' => ai_text)
+          expect(values(post_message(person, params, to: other_thread))).to eq('1' => filled)
+        end
+      end
+
+      it 'is so in the queue of automated messages when an AI wrote the values', :aggregate_failures do
+        payload = { 'template_params' => template(ai_text, content_mode: 'raw_template').deep_stringify_keys }
+        Crm::Outbound.enqueue(conversation: thread, content: template_text, source_type: 'test', payload: payload, machine_written: true)
+        Crm::Outbound.enqueue(conversation: thread, content: template_text, source_type: 'test', source_id: 'person', payload: payload)
+        3.times { perform_enqueued_jobs(only: [Crm::OutboundDeliveryJob]) }
+
+        expect(thread.messages.outgoing.order(:id).map { |message| values(message) })
+          .to eq([{ 'body' => { '1' => ai_text } }, { 'body' => { '1' => filled } }])
+        expect(thread.messages.outgoing.order(:id).pluck(:content))
+          .to eq([template_text.sub('{{1}}', ai_text), template_text.sub('{{1}}', filled)])
+      end
     end
   end
 
