@@ -6,7 +6,7 @@ import { useAlert } from 'dashboard/composables';
 import { useVuelidate } from '@vuelidate/core';
 import { required, email } from '@vuelidate/validators';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { SYSTEM_NAMES } from 'dashboard/helper/systems';
+import { DEFAULT_SYSTEMS } from 'dashboard/helper/systems';
 import AgentSystemsField from './AgentSystemsField.vue';
 
 const emit = defineEmits(['close']);
@@ -17,8 +17,9 @@ const { t } = useI18n();
 const agentName = ref('');
 const agentEmail = ref('');
 const selectedRoleId = ref('agent');
-// A new person starts with every system, as the server does.
-const agentSystems = ref([...SYSTEM_NAMES]);
+// A new person starts with the systems every installation has, as the server
+// does. The short links, where they exist, are for the administrator to give.
+const agentSystems = ref([...DEFAULT_SYSTEMS]);
 
 const rules = {
   agentName: { required },

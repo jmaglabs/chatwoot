@@ -75,10 +75,11 @@ class Conversations::ViewerTracker
     Redis::Alfred.zremrangebyscore(viewers_key(conversation_id), '-inf', "(#{(Time.current - EXPIRES_IN).to_i}").to_i.positive?
   end
 
-  # Only someone who can see the conversation: an administrator or a member of its inbox whose role opens it.
+  # Only someone who can see the conversation: an administrator or a member of its inbox whose role opens it,
+  # with the Chat system (AccountSystems).
   def allowed_conversation(display_id)
     conversation = @account.conversations.find_by(display_id: display_id.to_i)
-    return if conversation.nil? || account_user.nil?
+    return if conversation.nil? || account_user.nil? || !account_user.system?(AccountSystems::CHAT)
     return conversation if account_user.administrator?
 
     conversation if conversation.inbox.members.exists?(id: @user.id) && Conversations::RoleScope.new(account_user).allows?(conversation)

@@ -1,4 +1,10 @@
 Rails.application.routes.draw do
+  # Short links, on their own address: ShortLinks::HostGate is the only way into these paths.
+  constraints(->(request) { request.env[ShortLinks::HostGate::FLAG] == true }) do
+    get ShortLinks::HostGate::INNER, to: 'short_link_redirects#index', format: false
+    get "#{ShortLinks::HostGate::INNER}/:slug", to: 'short_link_redirects#show', format: false
+  end
+
   # AUTH STARTS
   mount_devise_token_auth_for 'User', at: 'auth', controllers: {
     confirmations: 'devise_overrides/confirmations',
@@ -809,6 +815,13 @@ Rails.application.routes.draw do
           end
 
           resources :webhooks, only: [:index, :create, :update, :destroy]
+          # Short links (the Links system). They exist only with SHORT_LINKS_DOMAIN in the installation.
+          resources :short_links, only: [:index, :show, :create, :update, :destroy] do
+            collection do
+              get :report
+              get :campaigns
+            end
+          end
           resources :audit_logs, only: [:index]
           resource :activity_log, only: [:show], controller: 'activity_log'
           namespace :integrations do

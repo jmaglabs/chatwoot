@@ -147,6 +147,15 @@ RSpec.describe AccountUser do
       expect(social_only.system?('chat')).to be(true)
     end
 
+    it 'leaves with who stops being an administrator what was chosen for them, or everything' do
+      admin.update!(role: :agent)
+      expect(admin.reload.systems).to eq(%w[chat social])
+
+      admin.update!(role: :administrator)
+      admin.update!(role: :agent, systems: %w[social])
+      expect(admin.reload).to have_attributes(systems: %w[social], open_systems: %w[social])
+    end
+
     it 'tells the systems of a person' do
       expect(social_only.system?(:social)).to be(true)
       expect(social_only.system?('chat')).to be(false)
@@ -160,6 +169,121 @@ RSpec.describe AccountUser do
       end
       expect(account.account_users.without_system('chat')).to contain_exactly(social_only)
       expect(account.account_users.without_system('social')).to be_empty
+    end
+
+    describe 'a system the installation may not have (short links)' do
+      def with_links(&)
+        with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com', &)
+      end
+
+      def without_links(&)
+        with_modified_env(SHORT_LINKS_DOMAIN: nil, &)
+      end
+
+      it 'is of nobody while the installation has no address for the links' do
+        without_links do
+          expect(admin).to have_attributes(open_systems: %w[chat social], systems: %w[chat social])
+          expect(admin.system?('links')).to be(false)
+          expect(account.account_users.without_system('links')).to contain_exactly(admin, agent, social_only)
+        end
+      end
+
+      it 'is of every administrator, and of who an administrator gives it to' do
+        with_links do
+          expect(admin.open_systems).to eq(%w[chat social links])
+          expect(admin.system?(:links)).to be(true)
+          expect(agent.open_systems).to eq(%w[chat social])
+
+          agent.update!(systems: %w[links chat])
+          expect(agent.reload).to have_attributes(systems: %w[chat links], open_systems: %w[chat links])
+          expect(agent.system?('links')).to be(true)
+          expect(account.account_users.without_system('links')).to contain_exactly(social_only)
+        end
+      end
+
+      it 'cannot be given where the installation does not have it' do
+        without_links do
+          agent.update!(systems: %w[chat links])
+          expect(agent.reload.systems).to eq(%w[chat])
+
+          expect(agent.update(systems: %w[links])).to be(false)
+          expect(agent.errors[:base]).to eq(['Choose at least one system for this person.'])
+        end
+      end
+
+      it 'stays with who had it while the installation is without the address, whatever else changes' do
+        with_links { agent.update!(systems: %w[chat links]) }
+
+        without_links do
+          expect(agent.reload.open_systems).to eq(%w[chat])
+
+          agent.update!(systems: %w[social])
+          expect(agent.reload).to have_attributes(systems: %w[social links], open_systems: %w[social])
+          expect(agent.update(systems: [])).to be(false)
+        end
+        with_links { expect(agent.reload.open_systems).to eq(%w[social links]) }
+      end
+
+      it 'leaves who had only that one without any system, and still valid, when the address goes away' do
+        with_links { agent.update!(systems: %w[links]) }
+
+        without_links do
+          expect(agent.reload.open_systems).to eq([])
+          expect(agent.system?('chat')).to be(false)
+          expect(agent.update(availability: :busy)).to be(true)
+          expect(agent.reload.systems).to eq(%w[links])
+
+          agent.update!(systems: %w[chat])
+          expect(agent.reload).to have_attributes(systems: %w[chat links], open_systems: %w[chat])
+        end
+      end
+
+      it 'stays with who leaves the administration, when the installation had it as they got that role' do
+        with_links do
+          social_only.update!(role: :administrator)
+          expect(social_only.reload.systems).to eq(%w[chat social links])
+
+          social_only.update!(role: :agent)
+          expect(social_only.reload).to have_attributes(systems: %w[chat social links], open_systems: %w[chat social links])
+        end
+      end
+
+      it 'does not stay with who was already an administrator before the installation had it, unless it is chosen' do
+        with_links do
+          expect(admin.system?('links')).to be(true)
+          admin.update!(availability: :busy)
+          expect(admin.reload.systems).to eq(%w[chat social])
+
+          admin.update!(role: :agent)
+          expect(admin.reload.open_systems).to eq(%w[chat social])
+
+          admin.update!(role: :administrator)
+          admin.update!(role: :agent, systems: %w[chat links])
+          expect(admin.reload.systems).to eq(%w[chat links])
+        end
+      end
+
+      it 'does not enter the list of who becomes an administrator where the installation does not have it' do
+        without_links do
+          expect { agent.update!(role: :administrator) }.not_to(change { agent.reload.systems })
+          social_only.update!(role: :administrator)
+          expect(social_only.reload.systems).to eq(%w[chat social])
+        end
+      end
+
+      it 'is kept by who had it and becomes an administrator while the installation is without the address' do
+        with_links { agent.update!(systems: %w[chat links]) }
+        without_links { agent.update!(role: :administrator) }
+
+        expect(agent.reload.systems).to eq(%w[chat social links])
+      end
+
+      it 'is not in the list of a new person unless it is given' do
+        with_links do
+          expect(create(:user, account: account, role: :agent).account_users.first.systems).to eq(%w[chat social])
+          expect(create(:account_user, account: account, systems: %w[links]).systems).to eq(%w[links])
+        end
+      end
     end
 
     it 'restarts the cable of the person and reloads their screens when the systems change' do

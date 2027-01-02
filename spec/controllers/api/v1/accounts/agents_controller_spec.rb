@@ -414,6 +414,41 @@ RSpec.describe 'Agents API', type: :request do
       expect(account_user.reload.systems).to eq(%w[chat social])
     end
 
+    it 'gives the short links where the installation has an address for them' do
+      with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com') do
+        update_agent(agent, role: 'agent', systems: %w[chat links])
+        expect(response).to conform_schema(200)
+        expect(response.parsed_body['systems']).to eq(%w[chat links])
+
+        create_agent(name: 'Links', email: 'links@example.com', systems: %w[links])
+        expect(response.parsed_body['systems']).to eq(%w[links])
+
+        get "/api/v1/accounts/#{account.id}/agents", headers: admin.create_new_auth_token, as: :json
+        expect(response.parsed_body.to_h { |item| [item['id'], item['systems']] })
+          .to include(admin.id => %w[chat social links], agent.id => %w[chat links])
+      end
+    end
+
+    it 'does not give nor show the short links where the installation has no address for them' do
+      with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com') { account_user.update!(systems: %w[chat links]) }
+
+      with_modified_env(SHORT_LINKS_DOMAIN: nil) do
+        get "/api/v1/accounts/#{account.id}/agents", headers: admin.create_new_auth_token, as: :json
+        expect(response.parsed_body.to_h { |item| [item['id'], item['systems']] }).to eq(admin.id => %w[chat social], agent.id => %w[chat])
+
+        update_agent(agent, systems: %w[social links])
+        expect(response.parsed_body['systems']).to eq(%w[social])
+        expect(account_user.reload.systems).to eq(%w[social links])
+
+        update_agent(agent, systems: %w[links])
+        expect(response).to have_http_status(:unprocessable_content)
+
+        create_agent(name: 'Links', email: 'links@example.com', systems: %w[links])
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(User.from_email('links@example.com')).to be_nil
+      end
+    end
+
     it 'refuses it to who is not an administrator' do
       update_agent(agent, by: agent, systems: %w[chat])
 

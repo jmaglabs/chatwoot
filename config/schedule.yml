@@ -188,6 +188,12 @@ prune_crm_ad_link_clicks_job:
   class: 'Internal::PruneCrmAdLinkClicksJob'
   queue: scheduled_jobs
 
+# Links curtos: apaga os cliques do relatório com mais de 400 dias. O total de cada link continua.
+prune_short_link_clicks_job:
+  cron: '43 * * * *'
+  class: 'Internal::PruneShortLinkClicksJob'
+  queue: scheduled_jobs
+
 # Google Business: apaga as avaliações que o Google não confirmou nos últimos 29 dias (ele deixa guardar por 30).
 prune_google_business_reviews_job:
   cron: '47 * * * *'

@@ -4,7 +4,10 @@ pt_BR:
       name: 'Chat'
     social:
       name: 'Redes sociais'
+    links:
+      name: 'Links curtos'
   errors:
     account_systems:
       refused: 'Você não tem acesso ao sistema %{system} nesta conta.'
       required: 'Escolha pelo menos um sistema para esta pessoa.'
+      unavailable: 'O sistema %{system} não está configurado nesta instalação.'

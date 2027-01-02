@@ -35,6 +35,11 @@ const open = async ({
         name: 'nav_hub',
         component: page,
       },
+      {
+        path: '/app/accounts/:accountId/short-links',
+        name: 'short_links',
+        component: page,
+      },
     ],
   });
   await router.push('/app/accounts/1/systems');
@@ -117,6 +122,86 @@ describe('SystemChooser', () => {
     const { wrapper } = await open({ systems: ['social'] });
 
     expect(cardNames(wrapper)).toEqual(['social']);
+  });
+
+  it('offers the short links where the installation has them', async () => {
+    const { wrapper, router } = await open({
+      systems: ['chat', 'social', 'links'],
+    });
+
+    expect(cardNames(wrapper)).toEqual(['chat', 'social', 'links']);
+    const card = wrapper.get('[data-system="links"]');
+    expect(card.text()).toContain('Links curtos');
+    expect(card.text()).toContain('QR code');
+    expect(card.attributes('href')).toBe('/app/accounts/1/short-links');
+
+    await card.trigger('click');
+    await flushPromises();
+
+    expect(router.currentRoute.value.name).toBe('short_links');
+  });
+
+  it('names the short links in English too', async () => {
+    const { wrapper } = await open({ systems: ['links'], locale: 'en' });
+
+    expect(wrapper.get('[data-system="links"]').text()).toContain(
+      'Short links'
+    );
+  });
+
+  describe('for someone with no system', () => {
+    it('says that nothing is open, and whom to ask', async () => {
+      const { wrapper } = await open({ systems: [] });
+
+      expect(wrapper.get('h1').text()).toBe('Nenhum sistema liberado');
+      expect(wrapper.get('[data-system-empty]').text()).toContain(
+        'Peça a um administrador'
+      );
+      expect(cardNames(wrapper)).toEqual([]);
+      expect(wrapper.find('ul').exists()).toBe(false);
+      expect(wrapper.find('[data-system-other-accounts]').exists()).toBe(false);
+      expect(wrapper.get('[data-system-logout]').text()).toBe('Sair');
+    });
+
+    it('says the same in English', async () => {
+      const { wrapper } = await open({ systems: [], locale: 'en' });
+
+      expect(wrapper.get('h1').text()).toBe('No system is open to you');
+      expect(wrapper.get('[data-system-empty]').text()).toContain(
+        'Ask an administrator'
+      );
+    });
+
+    it('shows the way to their other accounts', async () => {
+      const { wrapper } = await open({
+        systems: [],
+        others: [
+          { id: 2, name: 'Outra Loja', systems: ['chat'] },
+          { id: 3, name: 'Terceira Loja', systems: [] },
+        ],
+      });
+
+      const section = wrapper.get('[data-system-other-accounts]');
+      expect(section.get('h2').text()).toBe('Suas outras contas');
+      const ways = section.findAll('a');
+      expect(ways.map(way => way.text())).toEqual([
+        'Outra Loja',
+        'Terceira Loja',
+      ]);
+      expect(ways.map(way => way.attributes('href'))).toEqual([
+        '/app/accounts/2/systems',
+        '/app/accounts/3/systems',
+      ]);
+    });
+  });
+
+  it('keeps the other accounts out of the way of who has a system', async () => {
+    const { wrapper } = await open({
+      others: [{ id: 2, name: 'Outra Loja', systems: ['chat'] }],
+    });
+
+    expect(wrapper.find('[data-system-other-accounts]').exists()).toBe(false);
+    expect(wrapper.find('[data-system-empty]').exists()).toBe(false);
   });
 
   it('names the account only for who is in more than one', async () => {

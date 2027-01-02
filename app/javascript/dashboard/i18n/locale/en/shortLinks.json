@@ -1,0 +1,203 @@
+{
+  "SHORT_LINKS": {
+    "MENU": {
+      "LINKS": "Links",
+      "REPORT": "Report",
+      "CAMPAIGNS": "Campaigns"
+    },
+    "STATES": {
+      "ON": "Active",
+      "OFF": "Turned off",
+      "EXPIRED": "Expired",
+      "LIMIT_REACHED": "Limit reached"
+    },
+    "CLICKS": "{count} click | {count} clicks",
+    "CLICKS_OF": "{count} of {max} click | {count} of {max} clicks",
+    "LIST": {
+      "TITLE": "Short links",
+      "DESCRIPTION": "Create short addresses to share and see how many times each one was opened.",
+      "NEW": "New link",
+      "SEARCH": "Search by name, ending or destination",
+      "FILTER": "Filter by state",
+      "TABS": {
+        "ALL": "All",
+        "ON": "Active",
+        "OFF": "Turned off",
+        "EXPIRED": "Expired",
+        "LIMIT_REACHED": "Limit reached"
+      },
+      "SORT": {
+        "LABEL": "Order of the list",
+        "RECENT": "Most recent",
+        "CLICKS": "Most clicks"
+      },
+      "CAMPAIGN_FILTER": "Campaign: {name}",
+      "CLEAR_CAMPAIGN": "See the links of every campaign",
+      "LOAD_ERROR": "Could not load the links.",
+      "EMPTY": {
+        "TITLE": "No short links yet",
+        "HINT": "Create a short link to share an address and count how many times it was opened."
+      },
+      "NOT_FOUND": "No links found.",
+      "PAGE_INFO": "Showing {startItem} - {endItem} of {totalItems} link | Showing {startItem} - {endItem} of {totalItems} links",
+      "LIMIT": "This account reached the limit of {max} short links. Delete the ones you no longer use to create others.",
+      "OPENS": "Opens:",
+      "LAST_CLICK": "Last click:",
+      "EXPIRES": "Valid until {date}",
+      "EXPIRED": "Expired on {date}",
+      "CAMPAIGN": "Campaign: {name}",
+      "CAMPAIGN_LINKS": "See the links of the campaign {name}",
+      "ACTIONS": {
+        "COPY": "Copy",
+        "COPY_LINK": "Copy the link {url}",
+        "QR": "QR code",
+        "CLICKS": "See clicks",
+        "EDIT": "Edit",
+        "TURN_OFF": "Turn off",
+        "TURN_ON": "Turn on",
+        "DELETE": "Delete"
+      },
+      "COPIED": "Link copied.",
+      "COPY_ERROR": "Could not copy. Select the link and copy it on your device.",
+      "TURNED_ON": "Link turned on.",
+      "TURNED_OFF": "Link turned off. It does not open until it is turned on again.",
+      "ACTION_ERROR": "Could not finish. Try again."
+    },
+    "FORM": {
+      "NEW_TITLE": "New short link",
+      "EDIT_TITLE": "Edit link",
+      "DESTINATION": "Destination address",
+      "DESTINATION_PLACEHOLDER": "https://www.example.com/page",
+      "DESTINATION_HINT": "The page the short link opens.",
+      "DESTINATION_REQUIRED": "Enter the address the link should open.",
+      "NAME": "Name (optional)",
+      "NAME_PLACEHOLDER": "E.g.: Winter sale",
+      "NAME_HINT": "Only the team sees it. It helps to find the link later.",
+      "ENDING": "Ending of the link (optional)",
+      "ENDING_PLACEHOLDER": "winter-sale",
+      "ENDING_HINT": "3 to 50 characters: letters without accents, numbers, hyphens or underscores. Left blank, the system creates a short ending. It cannot be changed later.",
+      "ENDING_INVALID": "Use 3 to 50 characters: letters without accents, numbers, hyphens or underscores, starting and ending with a letter or a number.",
+      "ENDING_FIXED": "The ending of a link cannot be changed. For another ending, create another link.",
+      "ADDRESS": "Address of the link:",
+      "EXPIRES": "Validity (optional)",
+      "EXPIRES_HINT": "After this date and time the link stops opening. Left blank, it does not expire.",
+      "EXPIRES_CLEAR": "Remove the validity",
+      "EXPIRES_PAST": "The validity must be a future date and time.",
+      "MAX_CLICKS": "Click limit (optional)",
+      "MAX_CLICKS_PLACEHOLDER": "E.g.: 100",
+      "MAX_CLICKS_HINT": "The link stops opening when it reaches this total of clicks. Previews and robots do not count. Left blank, there is no limit.",
+      "MAX_CLICKS_SO_FAR": "This link has {count} click so far. | This link has {count} clicks so far.",
+      "MAX_CLICKS_INVALID": "The limit must be a number from 1 to {max}.",
+      "MAX_CLICKS_REACHED": "The limit must be above the clicks the link already has.",
+      "CAMPAIGN": {
+        "OPEN": "Add a campaign",
+        "TITLE": "Campaign (optional)",
+        "HINT": "This information goes in the destination address, so that the tool that measures the visits to your site shows where each one came from. Links with the same campaign appear together in Campaigns. Spaces and accents are adjusted when saving.",
+        "NAME": "Campaign",
+        "NAME_PLACEHOLDER": "E.g.: winter-sale",
+        "SOURCE": "Source",
+        "SOURCE_PLACEHOLDER": "E.g.: instagram, flyer",
+        "MEDIUM": "Medium",
+        "MEDIUM_PLACEHOLDER": "E.g.: social, message, print",
+        "TERM": "Term",
+        "CONTENT": "Content",
+        "CODE": "In the address: {code}"
+      },
+      "CREATE": "Create link",
+      "SAVE": "Save",
+      "CANCEL": "Cancel",
+      "SAVED": "Link saved.",
+      "ERROR": "Could not save the link. Try again."
+    },
+    "SHARE": {
+      "TITLE": "Share link",
+      "CREATED_TITLE": "Link created",
+      "OPENS": "Opens:",
+      "COPY": "Copy link",
+      "QR_ALT": "QR code of the link {url}",
+      "QR_ERROR": "Could not generate the QR code.",
+      "DOWNLOAD": "Download QR code",
+      "NOTE": "Whoever reads the QR code opens this same link, and the reading counts as a click.",
+      "CLOSE": "Close"
+    },
+    "DELETE": {
+      "TITLE": "Delete this link?",
+      "DESCRIPTION": "The link {url} stops opening and its clicks leave the report. This cannot be undone.",
+      "CONFIRM": "Delete",
+      "CANCEL": "Cancel",
+      "SUCCESS": "Link deleted."
+    },
+    "REPORT": {
+      "TITLE": "Click report",
+      "DESCRIPTION": "How many times the links were opened, where the clicks came from and on which device.",
+      "PERIOD": "Period",
+      "DATES": "From {from} to {to}",
+      "ONE_LINK": "Link: {name}",
+      "ONE_CAMPAIGN": "Campaign: {name}",
+      "CLEAR_FILTER": "See all links",
+      "LOAD_ERROR": "Could not load the report.",
+      "EMPTY": "No clicks in this period.",
+      "CARDS": {
+        "TOTAL": "Clicks",
+        "AVERAGE": "Average per day",
+        "BEST_DAY": "Best day",
+        "NONE": "—"
+      },
+      "BY_DAY": "Clicks per day",
+      "CLICKS": "Clicks",
+      "SOURCES": {
+        "TITLE": "Where they came from",
+        "DIRECT": "Direct or from an app",
+        "NOTE": "“Direct or from an app” gathers whoever typed the address, read a QR code or opened it from a messaging app: in those cases the source is not informed."
+      },
+      "DEVICES": {
+        "TITLE": "Devices",
+        "MOBILE": "Phone",
+        "DESKTOP": "Computer",
+        "TABLET": "Tablet",
+        "OTHER": "Other"
+      },
+      "TOP_LINKS": "Most opened links",
+      "TOP_CAMPAIGNS": "Campaigns",
+      "NOTE": "Robots and the previews that messaging apps generate when they receive a link are not counted. The report does not identify who clicked."
+    },
+    "CAMPAIGNS": {
+      "TITLE": "Campaigns",
+      "DESCRIPTION": "The links grouped by the campaign given in each one, with the sum of the clicks.",
+      "LOAD_ERROR": "Could not load the campaigns.",
+      "EMPTY": {
+        "TITLE": "No campaigns yet",
+        "HINT": "When creating or editing a link, give the campaign. The links of the same promotion stay together here, with the sum of the clicks."
+      },
+      "LINKS": "Links:",
+      "CLICKS": "Clicks:",
+      "LAST_CLICK": "Last click:",
+      "NEVER": "None yet",
+      "SEE_LINKS": "See links",
+      "SEE_LINKS_OF": "See the links of the campaign {name}",
+      "SEE_REPORT": "See report",
+      "SEE_REPORT_OF": "See the report of the campaign {name}"
+    },
+    "REPLY": {
+      "BUTTON": "Shorten link",
+      "TITLE": "Shorten link",
+      "DESCRIPTION": "Create a short link and put it in the message. The clicks appear in Short links.",
+      "DESTINATION": "Destination address",
+      "DESTINATION_PLACEHOLDER": "https://www.example.com/page",
+      "NAME": "Name (optional)",
+      "NAME_PLACEHOLDER": "E.g.: Winter sale",
+      "SUBMIT": "Shorten and insert",
+      "CANCEL": "Cancel",
+      "INSERTED": "Short link inserted in the message.",
+      "ERROR": "Could not shorten the link. Try again.",
+      "EXISTING": {
+        "TITLE": "Or use a link already created",
+        "SEARCH": "Search active link",
+        "INSERT": "Insert",
+        "INSERT_LINK": "Insert the link {url} in the message",
+        "EMPTY": "No active link found.",
+        "LOAD_ERROR": "Could not load the links."
+      }
+    }
+  }
+}
