@@ -1,14 +1,21 @@
 // The systems inside one login (AccountSystems on the server). Each one has its
 // own home and menu, and an administrator opens them per person. No imports
 // here: the login page reads the address of the choice from this file.
-export const SYSTEMS = { CHAT: 'chat', SOCIAL: 'social' };
+//
+// The short links exist only in an installation that has an address for them:
+// elsewhere the server leaves them out of every list it sends.
+export const SYSTEMS = { CHAT: 'chat', SOCIAL: 'social', LINKS: 'links' };
 
 // In the order they are offered.
-export const SYSTEM_NAMES = [SYSTEMS.CHAT, SYSTEMS.SOCIAL];
+export const SYSTEM_NAMES = [SYSTEMS.CHAT, SYSTEMS.SOCIAL, SYSTEMS.LINKS];
+
+// The ones every installation has, and a new person starts with.
+export const DEFAULT_SYSTEMS = [SYSTEMS.CHAT, SYSTEMS.SOCIAL];
 
 export const SYSTEM_ICONS = {
   [SYSTEMS.CHAT]: 'i-lucide-messages-square',
   [SYSTEMS.SOCIAL]: 'i-lucide-share-2',
+  [SYSTEMS.LINKS]: 'i-lucide-link',
 };
 
 // The page that asks which system to open, after every login.
@@ -19,6 +26,7 @@ export const SYSTEM_CHOOSER_PATH = 'systems';
 const HOME_PATHS = {
   [SYSTEMS.CHAT]: 'dashboard',
   [SYSTEMS.SOCIAL]: 'hub/social',
+  [SYSTEMS.LINKS]: 'short-links',
 };
 
 // The hub pages share one route (NAV_HUB_ROUTE of navigationHubs.js).
@@ -29,15 +37,14 @@ const SHARED_PATH = /\/accounts\/\d+\/(settings|profile)(\/|$)/;
 const PROFILE_PATH = /\/accounts\/\d+\/profile(\/|$)/;
 
 // The systems open to the person in the account, in the order of the choice.
-// A session without the list (older payload) counts as all of them: the
-// server is the one that refuses.
+// A session without the list (older payload) counts as the ones every
+// installation has: the server is the one that refuses. An empty list is of
+// someone with no system at all (theirs left the installation).
 export const userSystems = (user, accountId) => {
   const accounts = Array.isArray(user?.accounts) ? user.accounts : [];
   const account = accounts.find(({ id }) => Number(id) === Number(accountId));
-  const open = Array.isArray(account?.systems)
-    ? SYSTEM_NAMES.filter(name => account.systems.includes(name))
-    : [];
-  return open.length ? open : [...SYSTEM_NAMES];
+  if (!Array.isArray(account?.systems)) return [...DEFAULT_SYSTEMS];
+  return SYSTEM_NAMES.filter(name => account.systems.includes(name));
 };
 
 // The system that has the screen in its menu. `route` is a resolved route.

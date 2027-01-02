@@ -39,6 +39,7 @@ import { routes as socialRoutes } from './social/social.routes';
 import { routes as googleBusinessRoutes } from './googleBusiness/googleBusiness.routes';
 import { routes as instagramCommentRoutes } from './instagramComments/instagramComments.routes';
 import { routes as needsYouRoutes } from './needsYou/needsYou.routes';
+import { routes as shortLinkRoutes } from './shortLinks/shortLinks.routes';
 
 export default {
   routes: [
@@ -69,6 +70,7 @@ export default {
         ...crmAttendanceRoutes,
         ...activityLogRoutes,
         ...needsYouRoutes,
+        ...shortLinkRoutes,
         ...crmGoalsRoutes,
         ...crmAiEvolutionRoutes,
         ...followupRoutes,

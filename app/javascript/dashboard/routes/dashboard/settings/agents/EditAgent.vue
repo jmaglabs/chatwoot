@@ -6,7 +6,7 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
-import { SYSTEM_NAMES } from 'dashboard/helper/systems';
+import { DEFAULT_SYSTEMS, SYSTEM_NAMES } from 'dashboard/helper/systems';
 import AgentSystemsField from './AgentSystemsField.vue';
 import Auth from '../../../../api/auth';
 import wootConstants from 'dashboard/constants/globals';
@@ -40,10 +40,12 @@ const props = defineProps({
     type: Number,
     default: null,
   },
-  // The systems the person opens today; without the list, all of them.
+  // The systems the person opens today. Without the list (older payload), the
+  // ones every installation has; an empty one is of someone left with none,
+  // and the form asks for one.
   systems: {
     type: Array,
-    default: () => [...SYSTEM_NAMES],
+    default: () => [...DEFAULT_SYSTEMS],
   },
 });
 
@@ -58,10 +60,9 @@ const agentName = ref(props.name);
 const agentAvailability = ref(props.availability);
 const selectedRoleId = ref(props.customRoleId || props.type);
 const agentCredentials = ref({ email: props.email });
-const openSystems = SYSTEM_NAMES.filter(name =>
-  (props.systems || []).includes(name)
+const agentSystems = ref(
+  SYSTEM_NAMES.filter(name => (props.systems || []).includes(name))
 );
-const agentSystems = ref(openSystems.length ? openSystems : [...SYSTEM_NAMES]);
 
 const rules = {
   agentName: { required, minLength: minLength(1) },

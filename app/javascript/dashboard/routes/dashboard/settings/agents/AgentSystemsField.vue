@@ -2,11 +2,15 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Checkbox from 'dashboard/components-next/checkbox/Checkbox.vue';
-import { SYSTEM_NAMES } from 'dashboard/helper/systems';
+import { useSystems } from 'dashboard/composables/useSystems';
+import { DEFAULT_SYSTEMS, SYSTEM_NAMES } from 'dashboard/helper/systems';
 
 // The systems a person opens after the login (AccountSystems on the server).
 // An administrator always has all of them: the boxes only show it, and the
 // choice made before stays for when the role goes back.
+//
+// The boxes are the systems of this installation, which are the ones of the
+// administrator filling in the form: short links only show where they exist.
 const props = defineProps({
   isAdministrator: {
     type: Boolean,
@@ -16,13 +20,20 @@ const props = defineProps({
 
 const systems = defineModel({
   type: Array,
-  default: () => [...SYSTEM_NAMES],
+  default: () => [...DEFAULT_SYSTEMS],
 });
 
 const { t } = useI18n();
+const { systems: installed } = useSystems();
+
+const offered = computed(() =>
+  SYSTEM_NAMES.filter(
+    name => installed.value.includes(name) || systems.value.includes(name)
+  )
+);
 
 const rows = computed(() =>
-  SYSTEM_NAMES.map(name => ({
+  offered.value.map(name => ({
     name,
     label: t(`ACCOUNT_SYSTEMS.NAMES.${name.toUpperCase()}`),
     hint: t(`ACCOUNT_SYSTEMS.DESCRIPTIONS.${name.toUpperCase()}`),

@@ -340,6 +340,8 @@ internal:
       - '/api-reference'
       - '/api-reference/openapi.json'
       - '/l/:slug'
+      - '/short-links-gate'
+      - '/short-links-gate/:slug'
       - '/video-call/:token'
   - reason: Chamadas do widget do site, com o token da visita.
     areas:

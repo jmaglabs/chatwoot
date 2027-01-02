@@ -5,6 +5,7 @@ import {
 } from './permissionsHelper';
 import { requiresShopifyBilling } from 'v3/helpers/AuthHelper';
 import {
+  SYSTEM_CHOOSER_PATH,
   SYSTEM_CHOOSER_ROUTE,
   requiredSystem,
   systemHomePath,
@@ -55,13 +56,15 @@ export const defaultRedirectPage = (to, permissions) => {
 
 // Where the systems of the person send them: the choice is skipped by who has
 // a single system, and a screen of a system the person does not have gives
-// way to the home of one they have. null: the screen stays.
+// way to the home of one they have. Someone with no system stays on the
+// choice, which tells them so. null: the screen stays.
 export const systemRedirectPage = (to, user) => {
   const { accountId } = to.params;
   const systems = userSystems(user, accountId);
   if (to.name === SYSTEM_CHOOSER_ROUTE) {
-    return systems.length > 1 ? null : systemHomePath(systems[0], accountId);
+    return systems.length === 1 ? systemHomePath(systems[0], accountId) : null;
   }
+  if (!systems.length) return `accounts/${accountId}/${SYSTEM_CHOOSER_PATH}`;
   const system = requiredSystem(to);
   return !system || systems.includes(system)
     ? null

@@ -264,6 +264,12 @@ describe('#systemRedirectPage', () => {
     params: { accountId: '1' },
     meta: { permissions: ['agent'], system: 'social' },
   };
+  const linksScreen = {
+    name: 'short_links',
+    path: '/app/accounts/1/short-links',
+    params: { accountId: '1' },
+    meta: { permissions: ['agent'], system: 'links' },
+  };
   const hub = name => ({
     name: 'nav_hub',
     path: `/app/accounts/1/hub/${name}`,
@@ -273,6 +279,7 @@ describe('#systemRedirectPage', () => {
 
   it('shows the choice to who has more than one system', () => {
     expect(systemRedirectPage(chooser, person(['chat', 'social']))).toBeNull();
+    expect(systemRedirectPage(chooser, person(['chat', 'links']))).toBeNull();
     // A session from before the systems existed counts as all of them.
     expect(systemRedirectPage(chooser, person(undefined))).toBeNull();
   });
@@ -283,6 +290,9 @@ describe('#systemRedirectPage', () => {
     );
     expect(systemRedirectPage(chooser, person(['social']))).toBe(
       'accounts/1/hub/social'
+    );
+    expect(systemRedirectPage(chooser, person(['links']))).toBe(
+      'accounts/1/short-links'
     );
   });
 
@@ -322,6 +332,43 @@ describe('#systemRedirectPage', () => {
     expect(systemRedirectPage(chatScreen, chatOnly)).toBeNull();
   });
 
+  it('keeps the short links for who has them', () => {
+    expect(systemRedirectPage(linksScreen, person(['links']))).toBeNull();
+    expect(
+      systemRedirectPage(linksScreen, person(['chat', 'social', 'links']))
+    ).toBeNull();
+    // A session without the list never counts the short links in.
+    expect(systemRedirectPage(linksScreen, person(undefined))).toBe(
+      'accounts/1/dashboard'
+    );
+    expect(systemRedirectPage(linksScreen, person(['social']))).toBe(
+      'accounts/1/hub/social'
+    );
+  });
+
+  it('sends a person with only the short links to their list', () => {
+    const linksOnly = person(['links']);
+
+    expect(systemRedirectPage(chatScreen, linksOnly)).toBe(
+      'accounts/1/short-links'
+    );
+    expect(systemRedirectPage(socialScreen, linksOnly)).toBe(
+      'accounts/1/short-links'
+    );
+    expect(systemRedirectPage(hub('settings'), linksOnly)).toBe(
+      'accounts/1/short-links'
+    );
+  });
+
+  it('keeps someone with no system on the choice, which says so', () => {
+    const nobody = person([]);
+
+    expect(systemRedirectPage(chooser, nobody)).toBeNull();
+    [chatScreen, socialScreen, linksScreen, hub('settings')].forEach(to => {
+      expect(systemRedirectPage(to, nobody)).toBe('accounts/1/systems');
+    });
+  });
+
   it('leaves the own profile open with any system', () => {
     const profile = {
       name: 'profile_settings_index',
@@ -332,6 +379,7 @@ describe('#systemRedirectPage', () => {
 
     expect(systemRedirectPage(profile, person(['social']))).toBeNull();
     expect(systemRedirectPage(profile, person(['chat']))).toBeNull();
+    expect(systemRedirectPage(profile, person(['links']))).toBeNull();
   });
 
   it('reads the systems of the account on the address', () => {
