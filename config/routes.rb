@@ -586,6 +586,7 @@ Rails.application.routes.draw do
             end
             resources :collections, only: [:index, :create, :update, :destroy]
             resources :connections, only: [:index]
+            resource :overview, only: [:show]
             resources :story_rules, only: [:index, :create, :update, :destroy] do
               get :history, on: :member
             end

@@ -5,6 +5,8 @@
 class Api::V1::Accounts::Lgpd::RequestsController < Api::V1::Accounts::BaseController
   LIMIT = 200
 
+  # The privacy of the company's data, whatever the system.
+  account_system :any
   before_action { authorize :lgpd, :manage? }
   before_action :fetch_request, only: [:update]
 

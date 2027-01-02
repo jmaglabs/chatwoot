@@ -67,6 +67,9 @@ internal:
       - POST /api/v1/accounts/:account_id/social/collections
       - PATCH /api/v1/accounts/:account_id/social/collections/:id
       - DELETE /api/v1/accounts/:account_id/social/collections/:id
+  - reason: 'Visão geral das redes sociais: os números guardados dos perfis conectados (comentários, publicações, avaliações, anúncios), usados só pela página inicial de Redes sociais.'
+    routes:
+      - GET /api/v1/accounts/:account_id/social/overview
   - reason: 'Quantas vezes a equipe enviou cada modelo do WhatsApp, para a janela de modelos mostrar os mais usados primeiro. Só a própria tela usa.'
     routes:
       - GET /api/v1/accounts/:account_id/inboxes/:inbox_id/whatsapp_template_usage

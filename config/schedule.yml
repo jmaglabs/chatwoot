@@ -297,6 +297,14 @@ social_run_story_rules_job:
   class: 'Social::RunStoryRulesJob'
   queue: scheduled_jobs
 
+# every 4 hours, outside the 0430-0600 UTC maintenance window
+# reads the posts of each profile of Instagram and page of Facebook, with their likes and comments, for the overview of
+# the social networks (Redes sociais). Reads nothing for accounts without a connected profile.
+social_read_profiles_job:
+  cron: '10 2-23/4 * * *'
+  class: 'Social::ReadProfilesJob'
+  queue: low
+
 # executed every hour at minute 12
 # runs the routines of the AI agents ("Rotinas") whose time has come
 crm_ai_routine_job:

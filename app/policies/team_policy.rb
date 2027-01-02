@@ -1,7 +1,8 @@
-# Teams: everyone sees them; administrators and the roles with team_manage change them.
+# Teams: everyone in the Chat sees them; administrators and the roles with team_manage change them, and
+# see them from the other systems too.
 class TeamPolicy < ApplicationPolicy
   def index?
-    true
+    chat_or_allowed?('team_manage')
   end
 
   def update?
@@ -9,7 +10,7 @@ class TeamPolicy < ApplicationPolicy
   end
 
   def show?
-    true
+    index?
   end
 
   def create?

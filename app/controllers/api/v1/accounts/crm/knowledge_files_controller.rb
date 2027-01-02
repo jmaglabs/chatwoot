@@ -3,6 +3,8 @@
 # background: the screen asks for the list meanwhile. Sending and separating
 # need an AI ready. Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeFilesController < Api::V1::Accounts::Crm::BaseController
+  # The Cérebro belongs to every system of the account: its own permission still decides who gets in.
+  account_system :any
   requires_account_module :ai_agents
   rescue_from ActiveRecord::RecordInvalid, with: :render_file_invalid
   rescue_from Crm::Knowledge::TopicsConfirm::Refused, with: :render_refused

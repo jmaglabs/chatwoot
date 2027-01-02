@@ -28,6 +28,9 @@
 #             chats and schedules, it needs that agent on and allowed.
 # switch:     false = no switch of its own (the one of answers_as counts).
 # never:      what it never does ('never_sends' when left out).
+# shared:     it works for every system of the account (the Cérebro belongs to all of them), so a
+#             person reaches it from any of them. The others read and write what is of the Chat
+#             (conversations, contacts, funnels, reports, AI agents) and exist only for who has the Chat.
 module Crm::AiTeam::Catalog
   AGENTS = {
     'coordinator' => { permission: 'administrator', available: true, acts: true, instructions: true, autonomies: %w[suggest auto],
@@ -41,7 +44,7 @@ module Crm::AiTeam::Catalog
     'trainer' => { permission: 'administrator', available: true, acts: false, suggests: true, chat: false, rules: %w[hides_data],
                    merged_into: 'curator', answers_as: 'curator', switch: false },
     'curator' => { permission: 'administrator', available: true, acts: false, suggests: true, learns: true, instructions: true,
-                   autonomies: %w[suggest auto],
+                   autonomies: %w[suggest auto], shared: true,
                    rules: %w[curator_reads curator_audits auditor_learns curator_trains hides_data], ai: 'uses_ai_budget' },
     'builder' => { permission: 'ai_agent_manage', available: true, acts: true, instructions: true, autonomies: %w[suggest limited],
                    rules: %w[alone_builder], never: 'never_builder' },
@@ -81,9 +84,23 @@ module Crm::AiTeam::Catalog
     AGENTS.dig(kind.to_s, :instructions) == true
   end
 
+  # Whether it works for every system: its own flag, or the one of the agent whose card shows it.
+  def shared?(kind)
+    AGENTS.dig(merged_into(kind) || kind.to_s, :shared) == true
+  end
+
+  def shared_kinds
+    AGENTS.keys.select { |kind| shared?(kind) }
+  end
+
+  # Whether the person reaches the agent from the systems they have: the shared ones always, the others with the Chat.
+  def within_reach?(account_user, kind)
+    shared?(kind) || account_user.system?(AccountSystems::CHAT)
+  end
+
   # Whether this person may ask the agent (whatever it is switched on or not).
   def allowed?(account_user, kind)
-    return false if account_user.nil? || !AGENTS.key?(kind.to_s)
+    return false if account_user.nil? || !AGENTS.key?(kind.to_s) || !within_reach?(account_user, kind)
     return true if account_user.administrator?
 
     permissions = Array(info(kind)[:permission])

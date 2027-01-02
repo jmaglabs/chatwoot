@@ -24,4 +24,19 @@ RSpec.describe CrmAiTeamActivity do
     expect(activity).not_to be_valid
     expect(activity.errors.attribute_names).to include(:agent_kind, :kind, :status)
   end
+
+  it 'reaches outside the Chat only what is of the agents that work for every system' do
+    rows = %w[analyst curator auditor assistant].index_with do |kind|
+      described_class.create!(account: account, agent_kind: kind, kind: 'answer', status: 'done')
+    end
+    account_user = user.account_users.find_by!(account: account)
+
+    expect(described_class.within_reach_of(account_user)).to match_array(rows.values)
+
+    account_user.update!(systems: %w[social])
+    expect(described_class.within_reach_of(account_user)).to match_array(rows.values_at('curator', 'auditor'))
+
+    account_user.update!(role: :administrator)
+    expect(described_class.within_reach_of(account_user)).to match_array(rows.values)
+  end
 end

@@ -1,4 +1,6 @@
 class Api::V1::Accounts::Instagram::ConnectionsController < Api::V1::Accounts::OauthAuthorizationController
+  # Facebook and Instagram serve the Chat and the social media alike.
+  account_system :any
   rescue_from Instagram::UnifiedLoginService::Error, with: :render_connection_error
 
   def accounts

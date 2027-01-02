@@ -68,6 +68,10 @@ class CrmAiTeamActivity < ApplicationRecord
   scope :proposed, -> { where(status: 'proposed') }
   # Actions that ran (alone or approved): what the limits count.
   scope :counted_actions, -> { where(kind: %w[proposal action], status: COUNTED_STATUSES) }
+  # What the person reaches: everything with the Chat, else only what is of the agents that work for every system.
+  scope :within_reach_of, lambda { |account_user|
+    account_user.system?(AccountSystems::CHAT) ? all : where(agent_kind: Crm::AiTeam::Catalog.shared_kinds)
+  }
 
   def proposed?
     status == 'proposed'
