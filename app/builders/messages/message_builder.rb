@@ -186,7 +186,7 @@ class Messages::MessageBuilder
   end
 
   # The server asks for it with plain hash params, and what a bot writes through the API is always so: it
-  # often repeats what the customer wrote. A template in a WhatsApp inbox keeps its own rendering.
+  # often repeats what the customer wrote. The values of a WhatsApp template too (see Liquidable).
   def machine_written
     machine_written? ? { machine_written: true } : {}
   end
@@ -194,16 +194,12 @@ class Messages::MessageBuilder
   def machine_written?
     return @params[:machine_written].present? if @params.instance_of?(Hash)
 
-    @params.instance_of?(ActionController::Parameters) && written_by_bot? && !whatsapp_template?
+    @params.instance_of?(ActionController::Parameters) && written_by_bot?
   end
 
   # Who is signed in counts too: in a "template" message the sender is the contact.
   def written_by_bot?
     @user.is_a?(AgentBot) || sender.is_a?(AgentBot)
-  end
-
-  def whatsapp_template?
-    @params[:template_params].present? && (@conversation.inbox.whatsapp? || @conversation.inbox.twilio_whatsapp?)
   end
 
   def email_inbox?
