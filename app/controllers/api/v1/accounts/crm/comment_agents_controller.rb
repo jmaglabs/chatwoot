@@ -3,6 +3,8 @@
 class Api::V1::Accounts::Crm::CommentAgentsController < Api::V1::Accounts::Crm::BaseController
   TEST_LENGTH = 1_000
 
+  # The agent only works on the social media.
+  account_system :social
   requires_account_module :ai_agents
   before_action -> { authorize CrmAiAgent, :update? }
   before_action :set_agent

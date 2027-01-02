@@ -56,4 +56,12 @@ class ApplicationPolicy
       scope
     end
   end
+
+  private
+
+  # What everyone in the Chat may do: in the other systems it asks for the permission that manages it.
+  # Bots and integrations are not people of the account and stay as they were.
+  def chat_or_allowed?(permission)
+    account_user.nil? || account_user.system?(AccountSystems::CHAT) || account_user.allowed?(permission)
+  end
 end

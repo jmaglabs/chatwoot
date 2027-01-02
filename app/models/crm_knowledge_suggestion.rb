@@ -20,6 +20,9 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   include CrmKnowledgeSuggestionReply
 
   KINDS = %w[knowledge contact_memory company_memory instruction canned_response].freeze
+  # What goes to the Cérebro, which every system of the account uses. The others change what is of the
+  # Chat: the notes of a contact, the instructions of an AI agent and the respostas rápidas.
+  SHARED_KINDS = %w[knowledge company_memory].freeze
   STATUSES = %w[pending approved rejected].freeze
   MAX_INSTRUCTION = 1_000
 
@@ -49,6 +52,8 @@ class CrmKnowledgeSuggestion < ApplicationRecord
   scope :company_memories, -> { where(kind: 'company_memory') }
   scope :instructions, -> { where(kind: 'instruction') }
   scope :canned_replies, -> { where(kind: 'canned_response') }
+  # What the person reviews: everything with the Chat, else only what goes to the Cérebro.
+  scope :within_reach_of, ->(account_user) { account_user.system?(AccountSystems::CHAT) ? all : where(kind: SHARED_KINDS) }
 
   def self.error_text(key, **)
     I18n.t("crm_knowledge.errors.#{key}", **)

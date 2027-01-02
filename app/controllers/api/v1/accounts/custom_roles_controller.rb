@@ -2,6 +2,8 @@
 class Api::V1::Accounts::CustomRolesController < Api::V1::Accounts::BaseController
   FIXED_AGENT = 'agent'.freeze
 
+  # The people of the account and their access belong to every system.
+  account_system :any
   before_action :check_authorization
   before_action :fetch_custom_role, only: [:update, :destroy]
 

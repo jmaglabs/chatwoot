@@ -3,6 +3,8 @@
 class Api::V1::Accounts::Lgpd::AnonymizationsController < Api::V1::Accounts::BaseController
   LIMIT = 100
 
+  # The privacy of the company's data, whatever the system.
+  account_system :any
   before_action { authorize :lgpd, :manage? }
 
   def index

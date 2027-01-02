@@ -1,12 +1,17 @@
 # Registro de atividades da Equipe de IA: everything the agents answered, did
 # or proposed. Administrators see the whole account; the others what they
-# asked. Filters: agent_kind (with the parts that answer as it), status. 50 per page, newest first.
+# asked, and without the Chat only what is of the agents that work for every system.
+# Filters: agent_kind (with the parts that answer as it), status. 50 per page, newest first.
 #
 #   POST /crm/ai_team_activities/:id/approve   runs a proposal (e.g. creates the leads of the Prospector)
 #   POST /crm/ai_team_activities/:id/reject    discards it
 # See Crm::AiTeam::Decision for who may decide.
 class Api::V1::Accounts::Crm::AiTeamActivitiesController < Api::V1::Accounts::Crm::BaseController
   include CrmAiTeamJson
+
+  # The Equipe de IA belongs to every system: who is not in the Chat only reaches the agents that work
+  # for all of them (CrmAiTeamActivity.within_reach_of).
+  account_system :any
   requires_account_module :ai_agents
   PER_PAGE = 50
 
@@ -55,7 +60,7 @@ class Api::V1::Accounts::Crm::AiTeamActivitiesController < Api::V1::Accounts::Cr
   end
 
   def scope
-    rows = CrmAiTeamActivity.where(account_id: Current.account.id)
+    rows = CrmAiTeamActivity.where(account_id: Current.account.id).within_reach_of(Current.account_user)
     return rows if action_name != 'index' && Current.account_user.administrator?
 
     rows = rows.where(user_id: current_user.id) unless Current.account_user.administrator?

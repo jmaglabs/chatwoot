@@ -7,6 +7,9 @@
 # first, and before: (the last id listed) gives the next ones; bulk_review
 # approves or rejects several at once, as they are. Administrators only.
 class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts::Crm::BaseController
+  # The Cérebro belongs to every system of the account: its own permission still decides who gets in,
+  # and who is not in the Chat reviews only what goes to the Cérebro (CrmKnowledgeSuggestion.within_reach_of).
+  account_system :any
   requires_account_module :ai_agents
   HISTORY_LIMIT = 30
   PAGE = 50
@@ -96,7 +99,7 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
   end
 
   def suggestion_scope
-    CrmKnowledgeSuggestion.where(account_id: Current.account.id)
+    CrmKnowledgeSuggestion.where(account_id: Current.account.id).within_reach_of(Current.account_user)
   end
 
   def fetch_suggestion
@@ -104,14 +107,21 @@ class Api::V1::Accounts::Crm::KnowledgeSuggestionsController < Api::V1::Accounts
   end
 
   def suggestion_json(item)
-    item.slice(:id, :kind, :title, :content, :status, :knowledge_item_id, :contact_memory_id, :contact_id, :canned_response_id).merge(
-      contact_name: Crm::ContactLabel.for(item.contact),
+    item.slice(:id, :kind, :title, :content, :status, :knowledge_item_id, :contact_memory_id, :canned_response_id).merge(
       created_at: item.created_at.to_i,
       reviewed_at: item.reviewed_at&.to_i,
       reviewed_by: item.reviewed_by&.available_name,
-      conversation_display_id: item.source_conversation&.display_id,
-      crm_ai_agent: item.crm_ai_agent&.slice(:id, :name)
+      crm_ai_agent: item.crm_ai_agent&.slice(:id, :name),
+      **source_json(item)
     )
+  end
+
+  # Where it came from is of the Chat: who is not in it reads the suggestion without the contact and the conversation.
+  def source_json(item)
+    return { contact_id: nil, contact_name: nil, conversation_display_id: nil } unless Current.account_user.system?(AccountSystems::CHAT)
+
+    { contact_id: item.contact_id, contact_name: Crm::ContactLabel.for(item.contact),
+      conversation_display_id: item.source_conversation&.display_id }
   end
 
   def created_json(record)

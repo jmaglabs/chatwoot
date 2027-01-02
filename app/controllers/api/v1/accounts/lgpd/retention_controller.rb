@@ -4,6 +4,8 @@
 #   months (default: the saved ones) and the last daily run. Read-only.
 # PATCH { enabled, months } → saves; the change goes to the audit log.
 class Api::V1::Accounts::Lgpd::RetentionController < Api::V1::Accounts::BaseController
+  # The privacy of the company's data, whatever the system.
+  account_system :any
   before_action { authorize :lgpd, :manage? }
 
   def show

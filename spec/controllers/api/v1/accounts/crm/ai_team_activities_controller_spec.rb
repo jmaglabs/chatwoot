@@ -45,6 +45,23 @@ RSpec.describe 'CRM AI team activities API', type: :request do
     expect(response.parsed_body['payload'].pluck('id')).to eq([theirs.id])
   end
 
+  it 'shows outside the Chat only what is of the agents that work for every system' do
+    agent.account_users.find_by!(account: account).update!(systems: %w[social])
+    activity(agent)
+    activity(agent, agent_kind: 'assistant', kind: 'note')
+    shared = activity(agent, agent_kind: 'curator')
+    proposal = activity(agent, agent_kind: 'prospector', kind: 'proposal', status: 'proposed',
+                               payload: { query: 'clínicas', leads: [{ name: '[TESTE] Clínica', phone: '+5521966777001' }] })
+
+    get path, headers: agent.create_new_auth_token
+    expect(response.parsed_body['payload'].pluck('id')).to eq([shared.id])
+
+    post "#{path}/#{proposal.id}/approve", headers: agent.create_new_auth_token
+    expect(response).to have_http_status(:not_found)
+    expect(proposal.reload.status).to eq('proposed')
+    expect(Contact.where(account: account).count).to eq(0)
+  end
+
   it 'links a note to the number of its conversation' do
     conversation = create(:conversation, account: account)
     activity(admin, agent_kind: 'assistant', kind: 'note', conversation_id: conversation.id)

@@ -2,6 +2,8 @@ class Api::V1::Accounts::Instagram::AuthorizationsController < Api::V1::Accounts
   include InstagramConcern
   include Instagram::IntegrationHelper
 
+  # Facebook and Instagram serve the Chat and the social media alike.
+  account_system :any
   rescue_from Instagram::UnifiedLoginService::Error do |error|
     render json: { success: false, error: error.message }, status: :unprocessable_entity
   end

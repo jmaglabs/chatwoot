@@ -1,7 +1,10 @@
 # What waits for a person on "Precisa de você": the number of the menu and of
 # the tab "Para decidir". Each part follows the permission of its own list, so
 # someone who only attends counts the conversations and someone who only manages
-# the AI counts the decisions. The total counts a conversation once, even when
+# the AI counts the decisions. Each part also asks for its system (AccountSystems):
+# the conversations and the actions to approve are of the Chat, the comments and
+# the reviews of the social media; the Equipe de IA, the Cérebro and the AI
+# spending are of every system. The total counts a conversation once, even when
 # it asks for help and also has an action to approve or a proposal of the AI.
 class Crm::NeedsYouSummary
   AI_TEAM_PERMISSIONS = %w[attendance_view report_manage contact_edit].freeze
@@ -26,7 +29,7 @@ class Crm::NeedsYouSummary
 
   # Conversations of the tab "Aguardando orientação".
   def guidance
-    @guidance ||= if allowed?('attendance_view')
+    @guidance ||= if chat? && allowed?('attendance_view')
                     Crm::Attendance.new(account: @account, user: @user, administrator: @account_user.administrator?)
                                    .conversations('guidance').pluck(:id)
                   else
@@ -36,13 +39,13 @@ class Crm::NeedsYouSummary
 
   # The conversation of each action waiting to be approved.
   def approvals
-    @approvals ||= manages_ai? ? CrmAiActionApproval.where(account_id: @account.id).waiting.pluck(:conversation_id) : []
+    @approvals ||= chat? && manages_ai? ? CrmAiActionApproval.where(account_id: @account.id).waiting.pluck(:conversation_id) : []
   end
 
-  # The conversation of each proposal of the Equipe de IA (nil: not about one).
+  # The conversation of each proposal of the Equipe de IA the person reaches (nil: not about one).
   def proposals
     @proposals ||= if module?(:ai_agents) && AI_TEAM_PERMISSIONS.any? { |permission| allowed?(permission) }
-                     rows = CrmAiTeamActivity.where(account_id: @account.id).proposed
+                     rows = CrmAiTeamActivity.where(account_id: @account.id).proposed.within_reach_of(@account_user)
                      rows = rows.where(user_id: @user.id) unless @account_user.administrator?
                      rows.pluck(:conversation_id)
                    else
@@ -63,19 +66,20 @@ class Crm::NeedsYouSummary
   end
 
   def social?
-    allowed?('attendance_view') && (module?(:channel_facebook) || module?(:channel_instagram))
+    social_desk? && (module?(:channel_facebook) || module?(:channel_instagram))
   end
 
   def reviews
-    @reviews ||= if allowed?('attendance_view') && GoogleBusinessProfile.reachable.exists?(account_id: @account.id)
+    @reviews ||= if social_desk? && GoogleBusinessProfile.reachable.exists?(account_id: @account.id)
                    GoogleBusinessReview.shown.where(account_id: @account.id).awaiting_reply.count
                  else
                    0
                  end
   end
 
+  # What the person may review of what the Curador found (see CrmKnowledgeSuggestion.within_reach_of).
   def knowledge
-    @knowledge ||= manages_ai? ? CrmKnowledgeSuggestion.where(account_id: @account.id).pending.count : 0
+    @knowledge ||= manages_ai? ? CrmKnowledgeSuggestion.where(account_id: @account.id).within_reach_of(@account_user).pending.count : 0
   end
 
   # The monthly limit of AI spending is near or was reached (administrators).
@@ -89,6 +93,15 @@ class Crm::NeedsYouSummary
 
   def manages_ai?
     module?(:ai_agents) && allowed?('ai_agent_manage')
+  end
+
+  def chat?
+    @account_user.system?(AccountSystems::CHAT)
+  end
+
+  # Who answers the comments and the reviews: the people of the social media who attend.
+  def social_desk?
+    @account_user.system?(AccountSystems::SOCIAL) && allowed?('attendance_view')
   end
 
   def allowed?(permission)

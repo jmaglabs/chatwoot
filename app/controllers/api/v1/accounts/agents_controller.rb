@@ -1,4 +1,6 @@
 class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
+  # The people of the account and their access belong to every system.
+  account_system :any
   before_action :fetch_agent, except: [:create, :index, :bulk_create]
   before_action :check_authorization
 

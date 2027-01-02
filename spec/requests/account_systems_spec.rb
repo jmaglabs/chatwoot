@@ -27,9 +27,10 @@ RSpec.describe 'Systems of the account', type: :request do
   end
 
   chat_requests = [
-    [:get, 'conversations'], [:get, 'conversations/meta'], [:get, 'contacts'], [:get, 'labels'], [:get, 'teams'], [:get, 'agents'],
+    [:get, 'conversations'], [:get, 'conversations/meta'], [:get, 'contacts'], [:get, 'labels'], [:get, 'macros'],
     [:get, 'canned_responses'], [:get, 'notifications'], [:get, 'custom_filters'], [:get, 'search'], [:post, 'conversations'],
-    [:post, 'contacts'], [:post, 'inboxes'], [:delete, 'inboxes/1'], [:get, 'inboxes/1/assignable_agents']
+    [:post, 'contacts'], [:get, 'automation_rules'], [:get, 'audit_logs'], [:get, 'inboxes/1/assignable_agents'],
+    [:post, 'inboxes/1/set_agent_bot']
   ]
   social_requests = [
     [:get, 'social/posts'], [:post, 'social/posts/sync'], [:get, 'social/collections'], [:post, 'social/collections'],
@@ -192,16 +193,48 @@ RSpec.describe 'Systems of the account', type: :request do
 
     it 'gives the social media its publications, comments and Google Business, and nothing else' do
       social = endpoints.select { |endpoint| system_of(endpoint) == 'social' }.map(&:first).uniq
-      named = endpoints.map(&:first).uniq.grep(%r{/(social/|google_business_|instagram_(comment|post))})
+      named = endpoints.map(&:first).uniq.grep(%r{/(social/|google_business_|instagram_(comment|post)|crm/comment_agents)})
 
       expect(social).to match_array(named)
       expect(social.size).to be >= 20
     end
 
-    it 'opens to every system only the inboxes a person has and their notification settings' do
-      expect(endpoints.select { |endpoint| system_of(endpoint) == 'any' }).to contain_exactly(
-        %w[api/v1/accounts/inboxes index], %w[api/v1/accounts/inboxes show],
-        %w[api/v1/accounts/notification_settings show], %w[api/v1/accounts/notification_settings update]
+    # The inboxes and the notification settings of the person, and what is of the whole company: the Cérebro,
+    # the AI of the account, the Equipe de IA, the people and the settings. Each one asks for its own
+    # permission (spec/requests/account_common_area_spec.rb). An endpoint only becomes common by entering this list.
+    it 'opens to every system only what the whole company uses' do
+      common = endpoints.select { |endpoint| system_of(endpoint) == 'any' }.group_by(&:first)
+                        .to_h { |path, actions| [path.delete_prefix('api/v1/accounts/'), actions.map(&:last).sort] }
+
+      expect(common).to eq(
+        'activity_log' => %w[show],
+        'agents' => %w[bulk_create create destroy index update],
+        'callbacks' => %w[facebook_pages reauthorize_page register_facebook_page],
+        'crm/ai_budget_alerts' => %w[acknowledge index summary],
+        'crm/ai_models' => %w[index],
+        'crm/ai_provider_keys' => %w[create destroy test_connection update],
+        'crm/ai_settings' => %w[show update use_account_ai],
+        'crm/ai_team_activities' => %w[approve index reject],
+        'crm/ai_team_agents' => %w[index update],
+        'crm/ai_usages' => %w[index],
+        'crm/ai_voice_keys' => %w[create destroy test_connection update],
+        'crm/ai_web_search_keys' => %w[destroy test_connection update],
+        'crm/company_memories' => %w[create destroy index update],
+        'crm/knowledge_files' => %w[confirm_topics create destroy discard_topics download index show topics update],
+        'crm/knowledge_items' => %w[create destroy index organize update],
+        'crm/knowledge_suggestions' => %w[approve bulk_review index reject],
+        'crm/needs_you' => %w[show],
+        'custom_roles' => %w[create destroy index update],
+        'inboxes' => %w[avatar create destroy index show update],
+        'instagram/authorizations' => %w[create],
+        'instagram/connections' => %w[accounts create],
+        'lgpd/anonymizations' => %w[index],
+        'lgpd/requests' => %w[create index update],
+        'lgpd/retention' => %w[show update],
+        'notification_settings' => %w[show update],
+        'team_members' => %w[create destroy index update],
+        'teams' => %w[create destroy edit index new show update],
+        'webhooks' => %w[create destroy index update]
       )
     end
 

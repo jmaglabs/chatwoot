@@ -1,7 +1,8 @@
 class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   include Api::V1::InboxesHelper
-  # Every system lists the inboxes of the person: the social networks are inboxes too.
-  account_system :any, only: %i[index show]
+  # Every system lists the inboxes of the person: the social networks are inboxes too. Connecting, changing
+  # and removing one is a setting of the company (administrators). What only a Chat channel has stays in the Chat.
+  account_system :any, only: %i[index show create update destroy avatar]
   before_action :fetch_inbox, except: [:index, :create]
   before_action :fetch_agent_bot, only: [:set_agent_bot]
   # we are already handling the authorization in fetch inbox

@@ -32,6 +32,18 @@ RSpec.describe CrmKnowledgeSuggestion do
     expect(suggestion.reload.status).to eq('pending')
   end
 
+  it 'reaches outside the Chat only what goes to the Cérebro' do
+    rows = %i[contact_memory company_memory canned_response instruction].index_with do |kind|
+      create(:crm_knowledge_suggestion, kind, account: account)
+    end
+    account_user = create(:user, account: account, role: :agent).account_users.find_by!(account: account)
+
+    expect(described_class.within_reach_of(account_user)).to contain_exactly(suggestion, *rows.values)
+
+    account_user.update!(systems: %w[social])
+    expect(described_class.within_reach_of(account_user)).to contain_exactly(suggestion, rows[:company_memory])
+  end
+
   describe 'contact memory suggestions' do
     let(:contact) { create(:contact, account: account) }
     let(:memory_suggestion) { create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: contact) }

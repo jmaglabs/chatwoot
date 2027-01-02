@@ -47,12 +47,13 @@ module CrmAiTeamJson
       custom_instructions: agent.custom_instructions.to_s, max_instructions: CrmAiTeamAgent::MAX_INSTRUCTIONS,
       permission: Crm::AiTeam::Catalog.permission_label(kind), rules: Crm::AiTeam::Catalog.rules(kind),
       merged_into: Crm::AiTeam::Catalog.merged_into(kind), own_switch: Crm::AiTeam::Catalog.own_switch?(kind),
-      allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }.merge(ai_team_learning_json(agent))
+      allowed: Crm::AiTeam::Catalog.allowed?(account_user, kind) }.merge(ai_team_learning_json(agent, account_user))
   end
 
   # The Curador de conhecimento: how often it reads, how much, from what amount a request
-  # asks for a confirmation, what waits for review and its last reading.
-  def ai_team_learning_json(agent)
+  # asks for a confirmation, what waits for the review of this person (the same ones the Cérebro
+  # lists to them, see CrmKnowledgeSuggestion.within_reach_of) and its last reading.
+  def ai_team_learning_json(agent, account_user)
     return {} unless agent.curator?
 
     settings = CrmAiSetting.for(agent.account)
@@ -60,7 +61,7 @@ module CrmAiTeamJson
                   schedules: CrmAiSetting::LEARNING_SCHEDULES, daily_limit: settings.learning_daily_limit,
                   max_daily_limit: CrmAiSetting::MAX_LEARNING_DAILY_LIMIT,
                   confirm_cents: settings.learning_columns? ? settings.self_learning_confirm_cents : 100,
-                  pending: CrmKnowledgeSuggestion.where(account_id: agent.account_id).pending.count,
+                  pending: CrmKnowledgeSuggestion.where(account_id: agent.account_id).within_reach_of(account_user).pending.count,
                   running: Crm::Ai::SelfLearningRequest.running?(agent.account),
                   last_run: Crm::Ai::SelfLearningRequest.run_json(Crm::Ai::SelfLearningRequest.latest(agent.account)),
                   daily: Crm::Ai::DailyReadingEstimate.new(agent.account, settings).payload } }

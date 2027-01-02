@@ -46,6 +46,10 @@ RSpec.describe 'CRM needs you API', type: :request do
     response.parsed_body.symbolize_keys
   end
 
+  def only_in(user, *systems)
+    user.account_users.find_by!(account: account).update!(systems: systems)
+  end
+
   it 'counts everything for an administrator, a conversation once in the total' do
     # handed_off + other (approvals and proposal) + the proposal without conversation + knowledge + budget.
     expect(counts(admin)).to eq(guidance: 1, approvals: 3, team: 2, comments: 0, reviews: 0, knowledge: 1, budget: 1,
@@ -63,6 +67,32 @@ RSpec.describe 'CRM needs you API', type: :request do
 
     expect(counts(member)).to eq(guidance: 0, approvals: 3, team: 0, comments: 0, reviews: 0, knowledge: 1, budget: 0,
                                  decide: 4, total: 3)
+  end
+
+  it 'counts outside the Chat only what is of every system' do
+    role = create(:custom_role, account: account, permissions: %w[conversation_participating_manage ai_agent_manage])
+    member.account_users.find_by!(account: account).update!(custom_role: role, systems: %w[social])
+    # What the Curador found for the Cérebro is of every system; what is about a contact is of the Chat.
+    create(:crm_knowledge_suggestion, :company_memory, account: account)
+    create(:crm_knowledge_suggestion, :contact_memory, account: account)
+
+    expect(counts(member)).to eq(guidance: 0, approvals: 0, team: 0, comments: 0, reviews: 0, knowledge: 2, budget: 0,
+                                 decide: 2, total: 2)
+
+    only_in(member, 'chat')
+    expect(counts(member)).to include(approvals: 3, knowledge: 3)
+  end
+
+  it 'counts outside the Chat only the proposals of the agents that work for every system' do
+    only_in(member, 'social')
+    CrmAiTeamActivity.create!(account: account, agent_kind: 'curator', kind: 'proposal', status: 'proposed', user: member)
+
+    # The conversation that asks for help and the proposal of the Analista are of the Chat.
+    expect(counts(member)).to eq(guidance: 0, approvals: 0, team: 1, comments: 0, reviews: 0, knowledge: 0, budget: 0,
+                                 decide: 1, total: 1)
+
+    only_in(member, 'chat')
+    expect(counts(member)).to include(guidance: 1, team: 2)
   end
 
   it 'leaves out what belongs to a module that is off' do
@@ -88,6 +118,13 @@ RSpec.describe 'CRM needs you API', type: :request do
     create(:google_business_review, :replied, google_business_profile: profile)
 
     expect(counts(member)).to include(comments: 2, reviews: 1)
+
+    # They are of the social media: who only has the Chat does not count them.
+    only_in(member, 'chat')
+    expect(counts(member)).to include(guidance: 1, comments: 0, reviews: 0, decide: 1, total: 2)
+
+    only_in(member, 'social')
+    expect(counts(member)).to include(guidance: 0, team: 0, comments: 2, reviews: 1, decide: 3, total: 3)
   end
 
   it 'is only for the people of the account' do

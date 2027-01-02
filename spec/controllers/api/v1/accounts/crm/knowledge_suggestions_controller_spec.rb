@@ -183,6 +183,57 @@ RSpec.describe 'CRM self-learning queue API', type: :request do
     expect(reply.reload.status).to eq('pending')
   end
 
+  # The queue is of the Cérebro, which every system uses; the notes of a contact, the respostas rápidas
+  # and the instructions of an AI agent are of the Chat.
+  describe 'outside the Chat' do
+    let(:manager) do
+      create(:user, account: account, role: :agent).tap do |user|
+        role = create(:custom_role, account: account, permissions: %w[conversation_participating_manage ai_agent_manage])
+        user.account_users.find_by!(account: account).update!(systems: %w[social], custom_role: role)
+      end
+    end
+    let!(:fact) { create(:crm_knowledge_suggestion, :company_memory, account: account, source_conversation: conversation) }
+    let!(:note) do
+      create(:crm_knowledge_suggestion, :contact_memory, account: account, contact: conversation.contact, source_conversation: conversation)
+    end
+    let!(:reply) { create(:crm_knowledge_suggestion, :canned_response, account: account) }
+
+    def review(action, item)
+      post "#{path}/#{item.id}/#{action}", headers: manager.create_new_auth_token, as: :json
+      response
+    end
+
+    it 'lists only what goes to the Cérebro, without the contact and the conversation it came from' do
+      reply.reject!(user: admin)
+
+      get path, headers: manager.create_new_auth_token
+
+      expect(response.parsed_body['payload'].pluck('id')).to eq([fact.id, suggestion.id])
+      expect(response.parsed_body['payload']).to all(include('contact_id' => nil, 'contact_name' => nil, 'conversation_display_id' => nil))
+      expect(response.parsed_body['history']).to be_empty
+      expect(response.parsed_body['meta']).to include('pending' => 2)
+    end
+
+    it 'reviews what goes to the Cérebro and does not find the rest' do
+      expect(review(:approve, fact)).to have_http_status(:ok)
+      expect(CrmCompanyMemory.where(account: account).count).to eq(1)
+      expect(review(:approve, note)).to have_http_status(:not_found)
+      expect(review(:reject, reply)).to have_http_status(:not_found)
+      expect([note.reload.status, reply.reload.status]).to eq(%w[pending pending])
+    end
+
+    it 'reviews several at once the same way' do
+      post "#{path}/bulk_review", params: { review: 'approve', ids: [suggestion.id, note.id, reply.id] },
+                                  headers: manager.create_new_auth_token, as: :json
+
+      expect(response.parsed_body['payload'].pluck('id')).to eq([suggestion.id])
+      expect(response.parsed_body['failed'].pluck('id', 'gone')).to eq([[note.id, true], [reply.id, true]])
+      expect(response.parsed_body['meta']).to eq('pending' => 1)
+      expect([note.reload.status, reply.reload.status]).to eq(%w[pending pending])
+      expect([CrmContactMemory.count, CannedResponse.count]).to eq([0, 0])
+    end
+  end
+
   describe 'instruction suggestions' do
     let(:ai_agent) { create(:crm_ai_agent, account: account, name: 'Vendas', instructions: 'Seja cordial.') }
     let!(:instruction) do
