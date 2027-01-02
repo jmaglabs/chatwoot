@@ -9,6 +9,7 @@ module MessageTemplatePreview
 
   included do
     before_create :store_template_preview
+    before_create :keep_template_preview_images_as_links, if: :machine_written
   end
 
   # nil when the message is not a template. Messages from before the copy existed are rebuilt from the
@@ -36,6 +37,26 @@ module MessageTemplatePreview
     # The copy is only for display: it must never stop the message. The one of the request goes all the same.
     self.additional_attributes = additional_attributes.except(KEY)
     Rails.logger.warn("[TEMPLATE PREVIEW] Inbox #{inbox_id}: copy not stored (#{e.class})")
+  end
+
+  # In a machine-written text (MachineWrittenText) an image stays a link in the texts of the copy too, whatever
+  # the template and its values put side by side. Its copy is always stored, at least with the name of the
+  # template, so that it is never rebuilt later from the values (legacy_template_preview).
+  def keep_template_preview_images_as_links
+    return unless additional_attributes.is_a?(Hash) && template_message?
+
+    preview = additional_attributes[KEY].presence || additional_attributes['template_params'].slice('name', 'language').compact_blank
+    self.additional_attributes = additional_attributes.merge(KEY => without_images(preview))
+  end
+
+  # The links of the copy (the media of the title, a button) stay as they are.
+  def without_images(value)
+    case value
+    when String then value.gsub(MachineWrittenText::MARKDOWN_IMAGE, '')
+    when Hash then value.to_h { |key, item| [key, key == 'url' ? item : without_images(item)] }
+    when Array then value.map { |item| without_images(item) }
+    else value
+    end
   end
 
   def legacy_template_preview

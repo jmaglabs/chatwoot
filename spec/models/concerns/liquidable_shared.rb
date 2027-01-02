@@ -364,6 +364,96 @@ shared_examples_for 'liqudable' do
           expect(message.content).to eq '2 / Bob'
           expect(message.additional_attributes.dig('template_params', 'processed_params', 'body', '1')).to eq '2'
         end
+
+        context 'when a machine wrote the message' do
+          before { message.machine_written = true }
+
+          it 'fills only the placeholders of the template, with the values as written' do
+            message.content = 'Hello {{1}}, {{ named }} and {{2}}. {{contact.name}} `{{1}}`'
+            message.additional_attributes = {
+              'template_params' => {
+                'name' => 'welcome',
+                'language' => 'en',
+                'content_mode' => 'raw_template',
+                'processed_params' => {
+                  'body' => {
+                    '1' => '{{contact.name}} {% if true %}{{2}}{% endif %}',
+                    'named' => '{{account.name}}'
+                  }
+                }
+              }
+            }
+
+            message.save!
+
+            value = '{{contact.name}} {% if true %}{{2}}{% endif %}'
+            expect(message.content).to eq "Hello #{value}, {{account.name}} and {{2}}. {{contact.name}} `#{value}`"
+            expect(message.additional_attributes['template_params']).to include(
+              'content_mode' => 'rendered', 'processed_params' => { 'body' => { '1' => value, 'named' => '{{account.name}}' } }
+            )
+          end
+
+          it 'fills the placeholders from legacy flat parameters as written' do
+            message.content = 'Hello {{1}}.'
+            message.additional_attributes = {
+              'template_params' => {
+                'name' => 'welcome',
+                'language' => 'en',
+                'content_mode' => 'raw_template',
+                'processed_params' => { '1' => '{{contact.name}}' }
+              }
+            }
+
+            message.save!
+
+            expect(message.content).to eq 'Hello {{contact.name}}.'
+            expect(message.additional_attributes.dig('template_params', 'processed_params')).to eq('1' => '{{contact.name}}')
+          end
+
+          it 'fills the placeholders only once' do
+            message.content = 'Hello {{1}}.'
+            message.additional_attributes = {
+              'template_params' => {
+                'name' => 'welcome',
+                'language' => 'en',
+                'content_mode' => 'raw_template',
+                'processed_params' => { 'body' => { '1' => '{{1}} and {{contact.name}}' } }
+              }
+            }
+
+            2.times { message.valid? }
+            message.save!
+
+            expect(message.content).to eq 'Hello {{1}} and {{contact.name}}.'
+          end
+
+          it 'keeps the content as written when the client already rendered it' do
+            message.content = 'Hello {{contact.name}}, {{1}}.'
+            message.additional_attributes = {
+              'template_params' => { 'name' => 'welcome', 'language' => 'en', 'processed_params' => { 'body' => { '1' => '{{contact.name}}' } } }
+            }
+
+            message.save!
+
+            expect(message.content).to eq 'Hello {{contact.name}}, {{1}}.'
+            expect(message.additional_attributes.dig('template_params', 'processed_params', 'body', '1')).to eq '{{contact.name}}'
+          end
+
+          it 'rejects raw template content that exceeds the content limit after filling' do
+            message.content = "#{'a' * 149_995}{{1}}"
+            message.additional_attributes = {
+              'template_params' => {
+                'name' => 'oversized',
+                'language' => 'en',
+                'content_mode' => 'raw_template',
+                'processed_params' => { 'body' => { '1' => 'b' * 10 } }
+              }
+            }
+
+            expect(message).not_to be_valid
+            expect(message.errors[:content]).to include('is too long (maximum is 150000 characters)')
+          end
+        end
       end
 
       it 'replaces liquid variables in template_params body' do
@@ -503,6 +593,23 @@ shared_examples_for 'liqudable' do
 
         body_params = incoming_message.additional_attributes['template_params']['processed_params']['body']
         expect(body_params['customer_name']).to eq '{{contact.name}}'
+      end
+
+      it 'keeps template_params as written when a machine wrote the message' do
+        params = {
+          'name' => 'greet',
+          'processed_params' => {
+            'body' => { 'customer_name' => '{{contact.name}}', 'amount' => { 'type' => 'currency', 'fallback_value' => '{{contact.email}}' },
+                        'note' => 'See ![a](https://example.com/a.png)' },
+            'header' => { 'media_url' => 'https://example.com/{{contact.name}}.jpg', 'media_type' => 'image' },
+            'buttons' => [{ 'type' => 'url', 'parameter' => '{{contact.email}}![1]' }]
+          }
+        }
+        message.machine_written = true
+        message.additional_attributes = { 'template_params' => params }
+        message.save!
+
+        expect(message.reload.additional_attributes['template_params']).to eq(params)
       end
 
       it 'does not process template_params when not present' do
