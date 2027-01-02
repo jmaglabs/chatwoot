@@ -6,6 +6,8 @@ module MessageTemplatePreview
 
   KEY = 'template_preview'.freeze
   CHANNELS = %w[Channel::Whatsapp Channel::TwilioSms].freeze
+  # In the title of a copy: the conversation shows its media only when asked.
+  MEDIA_ON_CLICK = { 'load' => 'click' }.freeze
 
   included do
     before_create :store_template_preview
@@ -40,13 +42,22 @@ module MessageTemplatePreview
   end
 
   # In a machine-written text (MachineWrittenText) an image stays a link in the texts of the copy too, whatever
-  # the template and its values put side by side. Its copy is always stored, at least with the name of the
-  # template, so that it is never rebuilt later from the values (legacy_template_preview).
+  # the template and its values put side by side, and the media of the title waits to be asked for. Its copy is
+  # always stored, at least with the name of the template, so that it is never rebuilt later from the values
+  # (legacy_template_preview).
   def keep_template_preview_images_as_links
     return unless additional_attributes.is_a?(Hash) && template_message?
 
     preview = additional_attributes[KEY].presence || additional_attributes['template_params'].slice('name', 'language').compact_blank
-    self.additional_attributes = additional_attributes.merge(KEY => without_images(preview))
+    self.additional_attributes = additional_attributes.merge(KEY => media_on_click(without_images(preview)))
+  end
+
+  # The address of the media of the title comes with the values: the copy keeps it, marked.
+  def media_on_click(preview)
+    header = preview['header']
+    return preview unless header.is_a?(Hash) && header['url']
+
+    preview.merge('header' => header.merge(MEDIA_ON_CLICK))
   end
 
   # The links of the copy (the media of the title, a button) stay as they are.

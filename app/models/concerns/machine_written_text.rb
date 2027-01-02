@@ -1,6 +1,7 @@
 # Text written by a machine (an AI, often repeating what the customer wrote): it is not a template
 # (Liquidable skips it), and an image in it stays a link, so that reading the message loads nothing
-# from outside. The same goes for the texts in the copy of a WhatsApp template it sends (MessageTemplatePreview).
+# from outside. The same goes for the copy of a WhatsApp template it sends (MessageTemplatePreview):
+# the images in its texts stay links and the media of its title waits to be asked for.
 module MachineWrittenText
   extend ActiveSupport::Concern
 

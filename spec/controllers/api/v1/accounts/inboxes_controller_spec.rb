@@ -385,6 +385,44 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(data[:branded_email_layout]).to eq('<html>{{ content_for_layout }} Branded</html>')
       end
 
+      context 'when the email sync of the inbox fails' do
+        let(:email_inbox) { create(:channel_email, account: account, imap_enabled: true, imap_login: 'test@test.com').inbox }
+
+        before do
+          create(:inbox_member, user: agent, inbox: email_inbox)
+          Webmail::SyncStatus.record_success(email_inbox)
+        end
+
+        after { Webmail::SyncStatus.clear(email_inbox) }
+
+        def inbox_as(user)
+          get "/api/v1/accounts/#{account.id}/inboxes/#{email_inbox.id}", headers: user.create_new_auth_token, as: :json
+          response.parsed_body
+        end
+
+        it 'tells only the administrator when it keeps failing' do
+          3.times { Webmail::SyncStatus.record_failure(email_inbox, 'server') }
+
+          expect(inbox_as(admin)['imap_sync_error']).to eq('server')
+          expect(inbox_as(agent)).not_to have_key('imap_sync_error')
+        end
+
+        it 'keeps a passing failure to itself' do
+          Webmail::SyncStatus.record_failure(email_inbox, 'server')
+
+          expect(inbox_as(admin)).to include('imap_sync_error' => nil)
+        end
+
+        it 'lists it with the inboxes of the account' do
+          3.times { Webmail::SyncStatus.record_failure(email_inbox, 'auth') }
+
+          get "/api/v1/accounts/#{account.id}/inboxes", headers: admin.create_new_auth_token, as: :json
+
+          listed = response.parsed_body['payload'].find { |item| item['id'] == email_inbox.id }
+          expect(listed['imap_sync_error']).to eq('auth')
+        end
+      end
+
       it 'does not return saved branded email layout when feature is disabled' do
         email_channel = create(:channel_email, account: account)
         email_inbox = create(:inbox, channel: email_channel, account: account)
@@ -1370,6 +1408,25 @@ RSpec.describe 'Inboxes API', type: :request do
         expect(email_channel.reload.smtp_address).to eq('smtp.example.com')
       end
 
+      it 'lets an email fetch that waits after failed attempts try again when the same imap settings are saved' do
+        travel_to Time.zone.parse('2026-12-16 13:00:05') do
+          FakeImapServer.run do |server|
+            email_inbox = create(:channel_email, account: account, **server.channel_attributes).inbox
+            Webmail::SyncStatus.record_failure(email_inbox, 'server')
+
+            expect do
+              patch "/api/v1/accounts/#{account.id}/inboxes/#{email_inbox.id}",
+                    headers: admin.create_new_auth_token, params: { channel: server.channel_attributes }, as: :json
+            end.to change { Webmail::SyncStatus.backing_off?(email_inbox) }.from(true).to(false)
+
+            expect(response).to have_http_status(:success)
+            expect(server.open_sessions).to eq(0)
+          ensure
+            Webmail::SyncStatus.clear(email_inbox) if email_inbox
+          end
+        end
+      end
+
       context 'when the connection check fails' do
         let(:email_channel) do
           create(:channel_email, account: account, imap_enabled: true, imap_address: 'old-imap.example.com', imap_password: 'old-password',
@@ -1405,6 +1462,18 @@ RSpec.describe 'Inboxes API', type: :request do
             update_inbox(imap_enabled: true, imap_address: 'new-imap.example.com', imap_password: 'new-password')
           end
           expect(response.parsed_body['message']).to eq(I18n.t('errors.inboxes.imap.socket_error'))
+        end
+
+        it 'leaves no session open in the mail server when it refuses the sign in' do
+          FakeImapServer.run(replies: { 'LOGIN' => 'NO LOGIN failed.' }) do |server|
+            expect_settings_unchanged do
+              update_inbox(server.channel_attributes.merge(imap_authentication: 'login'))
+            end
+
+            expect(response.parsed_body['message']).to eq(I18n.t('errors.inboxes.imap.no_response_error'))
+            expect(server.commands).to include('LOGIN')
+            expect(server.open_sessions).to eq(0)
+          end
         end
 
         it 'keeps the stored settings when the imap authentication mechanism is invalid' do

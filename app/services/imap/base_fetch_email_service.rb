@@ -2,6 +2,11 @@ require 'net/imap'
 
 class Imap::BaseFetchEmailService
   MAX_MESSAGES_PER_SYNC = 500
+  # Longest wait for the sign in and for the answer of each command. A mail server that stops
+  # answering would otherwise hold the job, and its session on the provider, for good.
+  COMMAND_TIMEOUT = 5.minutes.to_i
+  # The fetch job holds its lock for as long.
+  SESSION_SLOT_SECONDS = 5.minutes.to_i
 
   pattr_initialize [:channel!, :interval]
 
@@ -10,10 +15,9 @@ class Imap::BaseFetchEmailService
   end
 
   def perform
-    inbound_emails = fetch_emails
+    fetch_emails
+  ensure
     terminate_imap_connection
-
-    inbound_emails
   end
 
   private
@@ -65,7 +69,7 @@ class Imap::BaseFetchEmailService
 
     # Fetch the original mail content using the sequence no.
     # BODY.PEEK[] avoids RFC822 parser failures seen with some IMAP servers.
-    mail_str = imap_client.fetch(seq_no, 'BODY.PEEK[]')[0].attr['BODY[]']
+    mail_str = imap_command { |imap| imap.fetch(seq_no, 'BODY.PEEK[]') }[0].attr['BODY[]']
 
     if mail_str.blank?
       Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetch failed for #{channel.email} with message-id <#{message_id}>."
@@ -99,7 +103,7 @@ class Imap::BaseFetchEmailService
   def append_message_ids_for_batch(batch, message_ids_with_seq)
     # Fetch only message-id only without mail body or contents.
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Starting header batch of #{batch.length} for #{channel.email}"
-    batch_message_ids = imap_client.fetch(batch, 'BODY.PEEK[HEADER]')
+    batch_message_ids = imap_command { |imap| imap.fetch(batch, 'BODY.PEEK[HEADER]') }
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Fetching the batch for #{channel.email}. Found #{batch_message_ids&.length} messages."
 
     # .fetch returns an array of Net::IMAP::FetchData or nil
@@ -133,23 +137,39 @@ class Imap::BaseFetchEmailService
   # created between yesterday (or given date) and today and returns message sequence numbers.
   # Return <message set>
   def fetch_available_mail_sequence_numbers
-    imap_client.search(['SINCE', since])
+    imap_command { |imap| imap.search(['SINCE', since]) }
   end
 
+  def imap_command
+    imap = imap_client
+    Timeout.timeout(COMMAND_TIMEOUT) { yield imap }
+  end
+
+  # The password or token comes first: without it no session is opened. The session is kept
+  # from the first moment, so that it is closed when the server refuses the sign in.
   def build_imap_client
-    imap = SafeMailServer::ImapClient.new(channel.imap_address, port: channel.imap_port, ssl: channel.imap_enable_ssl)
-    Imap::Authentication.authenticate!(imap, authentication_type, channel.imap_login, imap_password)
-
-    imap.select('INBOX')
+    password = imap_password
+    @session_slot = connection_limit.take_for_fetch(SESSION_SLOT_SECONDS)
+    Timeout.timeout(COMMAND_TIMEOUT) do
+      @connection = SafeMailServer::ImapClient.new(channel.imap_address, port: channel.imap_port, ssl: channel.imap_enable_ssl)
+      Imap::Authentication.authenticate!(@connection, authentication_type, channel.imap_login, password)
+      @connection.select('INBOX')
+    end
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] IMAP connection established for #{channel.email}"
-    imap
+    @connection
   end
 
+  # Runs however the fetch ended. Nothing is opened just to be closed.
   def terminate_imap_connection
-    imap_client.logout
-  rescue Net::IMAP::Error => e
-    Rails.logger.info "Logout failed for #{channel.email} - #{e.message}."
-    imap_client.disconnect
+    connection = @connection
+    slot = @session_slot
+    @connection = @imap_client = @session_slot = nil
+    Imap::Connection.close(connection)
+    connection_limit.release(slot)
+  end
+
+  def connection_limit
+    @connection_limit ||= Imap::ConnectionLimit.new(channel.inbox)
   end
 
   def build_mail_from_string(raw_email_content)

@@ -1836,6 +1836,10 @@
         "6": "Sábado"
       }
     },
+    "EMAIL_SYNC": {
+      "LIST_FAILING": "Os e-mails novos não estão chegando. Abra para ver o motivo.",
+      "FAILING": "As últimas tentativas de buscar os e-mails desta conexão falharam: {reason}. O sistema continua tentando sozinho, com intervalos de até 30 minutos, e tenta de novo logo depois que as configurações de IMAP são salvas."
+    },
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Defina seus dados IMAP",

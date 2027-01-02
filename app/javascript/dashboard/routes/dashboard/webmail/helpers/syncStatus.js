@@ -1,6 +1,7 @@
 // Last IMAP sync of an email account, as sent by the accounts API in
-// account.sync: { last_success_at, last_error_at, error } (unix seconds and a
-// reason code written by Webmail::SyncStatus).
+// account.sync: { last_success_at, last_error_at, error, failing_since,
+// next_attempt_at } (unix seconds and a reason code written by
+// Webmail::SyncStatus). The error comes only for failures that keep coming.
 import { toIntlLocale } from './threadFormat';
 
 export const SYNC_REASONS = [
@@ -61,6 +62,23 @@ export const formatSyncTime = (
     ? time
     : { day: 'numeric', month: 'short', ...time };
   return new Intl.DateTimeFormat(toIntlLocale(locale), options).format(date);
+};
+
+// Unix seconds of the next attempt of a failing sync, while it is still to come.
+export const syncNextAttempt = (sync, now = new Date()) => {
+  const date = toDate(sync?.next_attempt_at);
+  return date && date > now ? Number(sync.next_attempt_at) : null;
+};
+
+// Reason code of the email fetch that keeps failing, as the inboxes API sends
+// to the administrators in inbox.imap_sync_error. The code of a channel that
+// waits for a new sign in can outlive the reconnection for a minute, so the
+// inbox itself has to confirm it.
+export const inboxSyncProblem = inbox => {
+  const code = inbox?.imap_sync_error;
+  if (!code) return '';
+  if (code === 'reauthorization' && !inbox.reauthorization_required) return '';
+  return code;
 };
 
 // Accounts that report a sync (IMAP accounts), in the order received.

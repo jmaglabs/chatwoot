@@ -52,7 +52,10 @@
       "LOCATION": "Localização",
       "BUTTON": "Botão",
       "CUSTOMER_ONLY": "Só o cliente pode usar este botão",
-      "CODE_COPIED": "Código copiado"
+      "CODE_COPIED": "Código copiado",
+      "SHOW_IMAGE": "Mostrar imagem",
+      "SHOW_VIDEO": "Mostrar vídeo",
+      "SHOW_MEDIA_HINT": "Vem de um endereço externo e só carrega quando você pedir."
     }
   }
 }

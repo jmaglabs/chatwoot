@@ -185,6 +185,108 @@ RSpec.describe Inboxes::FetchImapEmailsJob do
       end
     end
 
+    context 'when the mail server keeps refusing the account' do
+      let(:fetch_service) { double }
+      let(:inbox) { imap_email_channel.inbox }
+      let(:refusal) do
+        Net::IMAP::BadResponseError.new(Net::IMAP::TaggedResponse.new('A1', 'BAD', Net::IMAP::ResponseText.new(nil, 'Not connected.'), ''))
+      end
+
+      before do
+        allow(Imap::FetchEmailService).to receive(:new).with(channel: imap_email_channel, interval: 1).and_return(fetch_service)
+        allow(fetch_service).to receive(:perform).and_raise(refusal)
+      end
+
+      after { Webmail::SyncStatus.clear(inbox) }
+
+      def fetch_at(*times)
+        times.each { |time| travel_to(Time.zone.parse("2026-12-16 #{time}")) { described_class.perform_now(imap_email_channel) } }
+      end
+
+      it 'leaves the provider alone until the next attempt, for longer each time' do
+        fetch_at('13:00:05', '13:01:05')
+        expect(fetch_service).to have_received(:perform).once
+
+        fetch_at('13:02:05', '13:03:05', '13:04:05', '13:05:05')
+        expect(fetch_service).to have_received(:perform).twice
+
+        fetch_at('13:06:05')
+        expect(fetch_service).to have_received(:perform).exactly(3).times
+      end
+
+      it 'goes back to every minute after the first fetch that works' do
+        fetch_at('13:00:05')
+        allow(fetch_service).to receive(:perform).and_return([])
+
+        fetch_at('13:01:05', '13:02:05', '13:03:05', '13:04:05')
+
+        expect(fetch_service).to have_received(:perform).exactly(4).times
+        expect(Webmail::SyncStatus.for(inbox)).to include(error: nil, next_attempt_at: nil)
+      end
+
+      it 'does not take the refusals for a lost authorization' do
+        fetch_at(*(0..59).map { |minute| format('13:%02d:05', minute) })
+
+        expect(imap_email_channel.authorization_error_count).to eq(0)
+        expect(imap_email_channel.reauthorization_required?).to be(false)
+        expect(Webmail::SyncStatus.for(inbox)).to include(error: 'server', failing_since: Time.zone.parse('2026-12-16 13:00:05').to_i)
+      end
+
+      it 'takes a server that stopped answering for a known failure' do
+        allow(fetch_service).to receive(:perform).and_raise(Timeout::Error)
+        allow(ChatwootExceptionTracker).to receive(:new)
+
+        fetch_at('13:00:05')
+
+        expect(ChatwootExceptionTracker).not_to have_received(:new)
+        expect(Webmail::SyncStatus.for(inbox)).to include(error: 'timeout')
+      end
+
+      it 'does not take a fetch of the inbox that is still running for a failure' do
+        lock_key = format(Redis::Alfred::EMAIL_MESSAGE_MUTEX, inbox_id: inbox.id)
+        Redis::LockManager.new.lock(lock_key)
+
+        fetch_at('13:00:05')
+
+        expect(fetch_service).not_to have_received(:perform)
+        expect(Webmail::SyncStatus.for(inbox)).to include(last_error_at: nil, error: nil)
+      ensure
+        Redis::LockManager.new.unlock(lock_key)
+      end
+    end
+
+    context 'when the provider does not renew the token' do
+      let(:fetch_service) { double }
+      let(:inbox) { microsoft_imap_email_channel.inbox }
+
+      before do
+        allow(Imap::MicrosoftFetchEmailService).to receive(:new).and_return(fetch_service)
+        allow(fetch_service).to receive(:perform).and_raise(OAuth2::Error.new('invalid_grant'))
+      end
+
+      after { Webmail::SyncStatus.clear(inbox) }
+
+      it 'asks for a new sign in after ten refusals in a row, without waiting between them' do
+        10.times { described_class.perform_now(microsoft_imap_email_channel) }
+
+        expect(fetch_service).to have_received(:perform).exactly(10).times
+        expect(microsoft_imap_email_channel.reauthorization_required?).to be(true)
+      end
+
+      it 'forgets the refusals after a fetch that works' do
+        9.times { described_class.perform_now(microsoft_imap_email_channel) }
+        allow(fetch_service).to receive(:perform).and_return([])
+        described_class.perform_now(microsoft_imap_email_channel)
+        expect(microsoft_imap_email_channel.authorization_error_count).to eq(0)
+
+        allow(fetch_service).to receive(:perform).and_raise(OAuth2::Error.new('invalid_grant'))
+        described_class.perform_now(microsoft_imap_email_channel)
+
+        expect(microsoft_imap_email_channel.authorization_error_count).to eq(1)
+        expect(microsoft_imap_email_channel.reauthorization_required?).to be(false)
+      end
+    end
+
     context 'when the fetch service returns the email objects' do
       let(:inbound_mail) { instance_double(Mail::Message, message_id: 'message-id') }
       let(:failure_cache_key) { "email_failures:#{inbound_mail.message_id}" }
