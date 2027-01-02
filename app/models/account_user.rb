@@ -9,6 +9,7 @@
 #  auto_offline             :boolean          default(TRUE), not null
 #  availability             :integer          default("online"), not null
 #  role                     :integer          default("agent")
+#  systems                  :string           default(["chat", "social"]), not null, is an Array
 #  created_at               :datetime         not null
 #  updated_at               :datetime         not null
 #  account_id               :bigint
@@ -27,7 +28,7 @@
 #
 
 class AccountUser < ApplicationRecord
-  audited associated_with: :account, only: %i[role availability user_id custom_role_id]
+  audited associated_with: :account, only: %i[role availability user_id custom_role_id systems]
   include AvailabilityStatusable
 
   belongs_to :account
@@ -39,9 +40,12 @@ class AccountUser < ApplicationRecord
   enum :role, { agent: 0, administrator: 1 }
   enum :availability, { online: 0, offline: 1, busy: 2 }
 
+  ACCESS_CHANGED_EVENT = 'account_user.access_changed'.freeze
+
   accepts_nested_attributes_for :account
 
   before_validation :clear_custom_role, if: :administrator?
+  before_validation :normalize_systems
 
   after_create_commit :notify_creation, :create_notification_setting
   after_destroy :notify_deletion, :remove_personal_canned_responses
@@ -51,10 +55,12 @@ class AccountUser < ApplicationRecord
   after_commit :invalidate_filtered_unread_count_visibility, on: [:create, :destroy]
   after_update_commit :invalidate_filtered_unread_count_visibility_update, if: :filtered_unread_count_visibility_changed?
   after_update_commit :access_changed!, if: :filtered_unread_count_visibility_changed?
+  after_update_commit :systems_changed!, if: -> { previous_changes.key?('systems') }
 
   validates :user_id, uniqueness: { scope: :account_id }
   validate :accepts_conversations_or_calls
   validate :custom_role_of_account, if: :custom_role_id_changed?
+  validate :at_least_one_system
 
   def create_notification_setting
     # Removing someone clears their setting in a job, so it can still be there when they are added back.
@@ -89,9 +95,26 @@ class AccountUser < ApplicationRecord
     CustomRole::AGENT_PERMISSIONS.include?(permission) ? people.or(agent.where(custom_role_id: nil)) : people
   }
 
+  # The systems the person opens in this account (AccountSystems). An administrator has all of them.
+  def system?(name)
+    administrator? || systems.include?(name.to_s)
+  end
+
+  def open_systems
+    administrator? ? AccountSystems::NAMES : AccountSystems::NAMES & systems
+  end
+
+  # The people who do not have the system (the same rule of system?).
+  scope :without_system, ->(name) { agent.where.not('? = ANY (account_users.systems)', name.to_s) }
+
   # The open screens of the person reload, so they stop showing what the new role hides.
   def access_changed!
-    ActionCable.server.broadcast(user.pubsub_token, { event: 'account_user.access_changed', data: { account_id: account_id } })
+    ActionCable.server.broadcast(user.pubsub_token, access_changed_event)
+  end
+
+  # The same, and the cable of the person starts again: what it listens to depends on the systems (RoomChannel).
+  def systems_changed!
+    ActionCable.server.broadcast(RoomChannel.account_user_stream(account_id, user_id), access_changed_event)
   end
 
   def push_event_data
@@ -105,8 +128,21 @@ class AccountUser < ApplicationRecord
 
   private
 
+  def access_changed_event
+    { event: ACCESS_CHANGED_EVENT, data: { account_id: account_id } }
+  end
+
   def clear_custom_role
     self.custom_role = nil
+  end
+
+  # Known names only, in the order of AccountSystems::NAMES. An administrator has them all.
+  def normalize_systems
+    self.systems = administrator? ? AccountSystems::NAMES.dup : AccountSystems::NAMES & Array(systems).map(&:to_s)
+  end
+
+  def at_least_one_system
+    errors.add(:base, I18n.t('errors.account_systems.required')) if systems.empty?
   end
 
   def custom_role_of_account

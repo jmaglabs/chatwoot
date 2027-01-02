@@ -1,6 +1,7 @@
 import Cookies from 'js-cookie';
 import { DEFAULT_REDIRECT_URL } from 'dashboard/constants/globals';
 import { frontendURL } from 'dashboard/helper/URLHelper';
+import { SYSTEM_CHOOSER_PATH } from 'dashboard/helper/systems';
 
 export const hasAuthCookie = () => {
   return !!Cookies.get('cw_d_session_info');
@@ -148,7 +149,9 @@ export const getLoginRedirectURL = ({
     if (ssoConversationId) {
       return frontendURL(`${accountPath}/conversations/${ssoConversationId}`);
     }
-    return frontendURL(`${accountPath}/dashboard`);
+    // Every login asks which system to open; who has a single one goes
+    // straight to it (validateActiveAccountRoutes).
+    return frontendURL(`${accountPath}/${SYSTEM_CHOOSER_PATH}`);
   }
   return DEFAULT_REDIRECT_URL;
 };

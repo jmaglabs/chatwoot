@@ -11,6 +11,7 @@ class Api::V1::Accounts::GoogleBusinessReviewsController < Api::V1::Accounts::Ba
   MAX_PAGE = 10_000
   STATUSES = { 'suggested' => :with_pending_suggestion, 'awaiting' => :awaiting_reply, 'replied' => :replied, 'rejected' => :rejected }.freeze
 
+  account_system :social
   before_action -> { require_permission!('attendance_view') }, only: [:index, :summary]
   before_action :check_admin_authorization?, only: [:sync]
 

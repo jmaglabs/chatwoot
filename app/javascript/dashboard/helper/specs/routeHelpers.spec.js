@@ -5,6 +5,7 @@ import {
   routeIsAccessibleFor,
   validateLoggedInRoutes,
   isAInboxViewRoute,
+  systemRedirectPage,
 } from '../routeHelpers';
 
 describe('#routeIsAccessibleFor', () => {
@@ -185,7 +186,168 @@ describe('#validateLoggedInRoutes', () => {
           ).toEqual(`accounts/1/dashboard`);
         });
       });
+
+      describe('when the screen is of a system the person does not have', () => {
+        const socialOnly = {
+          accounts: [
+            {
+              id: 1,
+              role: 'agent',
+              permissions: ['agent'],
+              status: 'active',
+              systems: ['social'],
+            },
+          ],
+        };
+
+        it('returns the home of the system the person has', () => {
+          expect(
+            validateLoggedInRoutes(
+              {
+                name: 'conversations',
+                path: '/app/accounts/1/conversations/12',
+                params: { accountId: 1 },
+                meta: { permissions: ['agent'] },
+              },
+              socialOnly
+            )
+          ).toEqual('accounts/1/hub/social');
+        });
+
+        it('leaves the screens of that system alone', () => {
+          expect(
+            validateLoggedInRoutes(
+              {
+                name: 'social_posts',
+                path: '/app/accounts/1/social/posts',
+                params: { accountId: 1 },
+                meta: { permissions: ['agent'], system: 'social' },
+              },
+              socialOnly
+            )
+          ).toBeNull();
+        });
+
+        it('still shows a suspended account first', () => {
+          expect(
+            validateLoggedInRoutes(
+              {
+                name: 'conversations',
+                params: { accountId: 1 },
+                meta: { permissions: ['agent'] },
+              },
+              {
+                accounts: [{ ...socialOnly.accounts[0], status: 'suspended' }],
+              }
+            )
+          ).toEqual('accounts/1/suspended');
+        });
+      });
     });
+  });
+});
+
+describe('#systemRedirectPage', () => {
+  const person = systems => ({
+    accounts: [{ id: 1, role: 'agent', status: 'active', systems }],
+  });
+  const chooser = { name: 'system_chooser', params: { accountId: '1' } };
+  const chatScreen = {
+    name: 'contacts_dashboard_index',
+    path: '/app/accounts/1/contacts',
+    params: { accountId: '1' },
+    meta: { permissions: ['agent'] },
+  };
+  const socialScreen = {
+    name: 'google_business_reviews',
+    path: '/app/accounts/1/google-business/reviews',
+    params: { accountId: '1' },
+    meta: { permissions: ['agent'], system: 'social' },
+  };
+  const hub = name => ({
+    name: 'nav_hub',
+    path: `/app/accounts/1/hub/${name}`,
+    params: { accountId: '1', hub: name },
+    meta: {},
+  });
+
+  it('shows the choice to who has more than one system', () => {
+    expect(systemRedirectPage(chooser, person(['chat', 'social']))).toBeNull();
+    // A session from before the systems existed counts as all of them.
+    expect(systemRedirectPage(chooser, person(undefined))).toBeNull();
+  });
+
+  it('skips the choice for who has a single system', () => {
+    expect(systemRedirectPage(chooser, person(['chat']))).toBe(
+      'accounts/1/dashboard'
+    );
+    expect(systemRedirectPage(chooser, person(['social']))).toBe(
+      'accounts/1/hub/social'
+    );
+  });
+
+  it('keeps every screen for who has both systems', () => {
+    const both = person(['chat', 'social']);
+
+    [chatScreen, socialScreen, hub('social'), hub('sales')].forEach(to => {
+      expect(systemRedirectPage(to, both)).toBeNull();
+    });
+  });
+
+  it('sends a person without Chat to the home of the social media', () => {
+    const socialOnly = person(['social']);
+
+    expect(systemRedirectPage(chatScreen, socialOnly)).toBe(
+      'accounts/1/hub/social'
+    );
+    expect(systemRedirectPage(hub('sales'), socialOnly)).toBe(
+      'accounts/1/hub/social'
+    );
+    expect(systemRedirectPage(hub('settings'), socialOnly)).toBe(
+      'accounts/1/hub/social'
+    );
+    expect(systemRedirectPage(socialScreen, socialOnly)).toBeNull();
+    expect(systemRedirectPage(hub('social'), socialOnly)).toBeNull();
+  });
+
+  it('sends a person without the social media to the conversations', () => {
+    const chatOnly = person(['chat']);
+
+    expect(systemRedirectPage(socialScreen, chatOnly)).toBe(
+      'accounts/1/dashboard'
+    );
+    expect(systemRedirectPage(hub('social'), chatOnly)).toBe(
+      'accounts/1/dashboard'
+    );
+    expect(systemRedirectPage(chatScreen, chatOnly)).toBeNull();
+  });
+
+  it('leaves the own profile open with any system', () => {
+    const profile = {
+      name: 'profile_settings_index',
+      path: '/app/accounts/1/profile/settings',
+      params: { accountId: '1' },
+      meta: { permissions: ['agent'] },
+    };
+
+    expect(systemRedirectPage(profile, person(['social']))).toBeNull();
+    expect(systemRedirectPage(profile, person(['chat']))).toBeNull();
+  });
+
+  it('reads the systems of the account on the address', () => {
+    const user = {
+      accounts: [
+        { id: 1, role: 'agent', status: 'active', systems: ['social'] },
+        { id: 2, role: 'agent', status: 'active', systems: ['chat'] },
+      ],
+    };
+
+    expect(
+      systemRedirectPage({ ...chatScreen, params: { accountId: '2' } }, user)
+    ).toBeNull();
+    expect(
+      systemRedirectPage({ ...socialScreen, params: { accountId: '2' } }, user)
+    ).toBe('accounts/2/dashboard');
   });
 });
 

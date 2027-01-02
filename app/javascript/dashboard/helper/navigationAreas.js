@@ -1,10 +1,11 @@
-// The areas of the side menu, in the order of the product. The rail shows the
-// icon and the name of each one; the panel shows only the screens of the open
-// area. A new screen joins an area as an item (Sidebar.vue) or as a tab of an
-// item (screenTabs.js); each area has a hub page ("See all") of the same name.
+// The areas of the side menu of the Chat system, in the order of the product.
+// The rail shows the icon and the name of each one; the panel shows only the
+// screens of the open area. A new screen joins an area as an item (Sidebar.vue)
+// or as a tab of an item (screenTabs.js); each area has a hub page ("See all")
+// of the same name. Social networks and Google Business are another system
+// (helper/systems.js), with a menu of their own and the `social` hub as home.
 export const NAVIGATION_AREAS = [
   { name: 'service', icon: 'i-lucide-headset' },
-  { name: 'social', icon: 'i-lucide-share-2' },
   { name: 'crm', icon: 'i-lucide-handshake' },
   { name: 'marketing', icon: 'i-lucide-megaphone' },
   { name: 'ai', icon: 'i-lucide-bot' },

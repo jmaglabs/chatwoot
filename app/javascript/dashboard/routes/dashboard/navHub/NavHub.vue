@@ -1,7 +1,8 @@
 <script setup>
 // "See all" page of a sidebar area: every screen of the area as a
 // card (title + one line on what it is for), split by sections. Cards the
-// user cannot open are hidden with the same rule the sidebar uses.
+// user cannot open are hidden with the same rule the sidebar uses. The one of
+// the social networks is the home of the Social media system.
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -14,6 +15,12 @@ import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
 import { hubSections, isNavHub } from 'dashboard/helper/navigationHubs';
 import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
 import { useSocialAccess } from 'dashboard/composables/useSocialAccess';
+import { useSystems } from 'dashboard/composables/useSystems';
+import {
+  SYSTEMS,
+  SYSTEM_CHOOSER_ROUTE,
+  requiredSystem,
+} from 'dashboard/helper/systems';
 
 const route = useRoute();
 const router = useRouter();
@@ -24,6 +31,7 @@ const currentRole = useMapGetter('getCurrentRole');
 const { canOpenDialer, openDialer } = useTwilioDialer();
 const { hasSocialInbox } = useSocialAccess();
 const hasGoogleProfile = useMapGetter('googleBusinessReviews/isAvailable');
+const { canSwitch } = useSystems();
 
 const hub = computed(() =>
   isNavHub(route.params.hub) ? route.params.hub : 'crm'
@@ -84,11 +92,13 @@ const canOpen = item => {
   if (item.needsSocialInbox && !hasSocialInbox.value) return false;
   if (item.needsGoogleProfile && !hasGoogleProfile.value) return false;
   if (!router.hasRoute(item.route)) return false;
-  const { meta = {} } = router.resolve(targetOf(item));
+  const target = router.resolve(targetOf(item));
+  const { meta = {} } = target;
   return shouldShow(
     meta.featureFlag || '',
     meta.permissions || [],
-    meta.installationTypes || []
+    meta.installationTypes || [],
+    requiredSystem(target)
   );
 };
 
@@ -117,8 +127,41 @@ const sections = computed(() =>
 );
 
 // Someone who opens the address of a group with no screen for them (e.g. an
-// agent on /hub/ai) reads why, with a way back, instead of a bare title.
-const homeRoute = computed(() => accountScopedRoute('home'));
+// agent on /hub/ai) reads why, with a way back, instead of a bare title. On
+// the home of the Social media system the way is to connect a network (who
+// can) or to pick another system (who has one).
+const emptyState = computed(() => {
+  if (hub.value !== SYSTEMS.SOCIAL) {
+    return {
+      text: t('NAV_HUB.EMPTY.TEXT'),
+      links: [
+        {
+          key: 'home',
+          to: accountScopedRoute('home'),
+          label: t('NAV_HUB.EMPTY.BACK'),
+        },
+      ],
+    };
+  }
+  const isAdmin = currentRole.value === 'administrator';
+  return {
+    text: isAdmin
+      ? t('ACCOUNT_SYSTEMS.SOCIAL_HOME.EMPTY_ADMIN')
+      : t('ACCOUNT_SYSTEMS.SOCIAL_HOME.EMPTY'),
+    links: [
+      isAdmin && {
+        key: 'connect',
+        to: accountScopedRoute('settings_inbox_new'),
+        label: t('ACCOUNT_SYSTEMS.SOCIAL_HOME.CONNECT'),
+      },
+      canSwitch.value && {
+        key: 'switch',
+        to: accountScopedRoute(SYSTEM_CHOOSER_ROUTE),
+        label: t('ACCOUNT_SYSTEMS.SOCIAL_HOME.SWITCH'),
+      },
+    ].filter(Boolean),
+  };
+});
 </script>
 
 <template>
@@ -134,13 +177,16 @@ const homeRoute = computed(() => accountScopedRoute('home'));
       data-hub-empty
     >
       <p class="m-0 text-sm text-n-slate-12">
-        {{ t('NAV_HUB.EMPTY.TEXT') }}
+        {{ emptyState.text }}
       </p>
       <RouterLink
-        :to="homeRoute"
+        v-for="link in emptyState.links"
+        :key="link.key"
+        :to="link.to"
         class="text-sm font-medium text-n-brand hover:underline"
+        :data-hub-empty-link="link.key"
       >
-        {{ t('NAV_HUB.EMPTY.BACK') }}
+        {{ link.label }}
       </RouterLink>
     </div>
     <section

@@ -36,8 +36,7 @@ RSpec.describe 'Notification Settings API', type: :request do
         end.to change { agent.notification_settings.where(account_id: account.id).count }.from(0).to(1)
 
         expect(response).to have_http_status(:success)
-        expect(response.parsed_body['selected_email_flags']).to match_array(%w[email_conversation_assignment email_support_case_opened
-                                                                               email_support_case_stale])
+        expect(response.parsed_body['selected_email_flags']).to match_array(NotificationSetting::DEFAULT_EMAIL_FLAGS.map(&:to_s))
         expect(response.parsed_body['selected_push_flags']).to include('push_support_case_opened')
       end
     end

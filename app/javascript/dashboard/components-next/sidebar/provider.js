@@ -2,6 +2,7 @@ import { inject, provide, ref, computed } from 'vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useRouter } from 'vue-router';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { requiredSystem } from 'dashboard/helper/systems';
 
 const SidebarControl = Symbol('SidebarControl');
 
@@ -58,9 +59,10 @@ export function useSidebarResize() {
   };
 }
 
-// Who may open a sidebar target: route meta permissions, feature flag and
-// installation type. Also used by Sidebar.vue itself (outside the provided
-// context) to hide a whole section when none of its entries is allowed.
+// Who may open a sidebar target: route meta permissions, feature flag,
+// installation type and the system the screen belongs to. Also used by
+// Sidebar.vue itself (outside the provided context) to hide a whole section
+// when none of its entries is allowed.
 export function useRouteAccess() {
   const router = useRouter();
   const { shouldShow } = usePolicy();
@@ -92,12 +94,20 @@ export function useRouteAccess() {
 
   const resolveInstallationType = to => resolveMeta(to).installationTypes || [];
 
+  // A group with no page of its own belongs to no system.
+  const resolveSystem = to => (to ? requiredSystem(router.resolve(to)) : null);
+
   const isAllowed = to => {
     const permissions = resolvePermissions(to);
     const featureFlag = resolveFeatureFlag(to);
     const installationType = resolveInstallationType(to);
 
-    return shouldShow(featureFlag, permissions, installationType);
+    return shouldShow(
+      featureFlag,
+      permissions,
+      installationType,
+      resolveSystem(to)
+    );
   };
 
   return {

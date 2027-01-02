@@ -3,10 +3,13 @@ class Api::V1::Accounts::BaseController < Api::BaseController
   include EnsureCurrentAccountHelper
   include MfaEnforcementGuard
   include AccountModuleGuard
+  include AccountSystemGuard
   before_action :current_account
   before_action :validate_token_api_access, if: :authenticate_by_access_token?
   before_action :check_account_mfa_enforcement, if: :authenticate_by_access_token?
   around_action :switch_locale_using_account_locale
+  # After the locale, so the refusal comes in the language of the person.
+  before_action :ensure_account_system!
   before_action :ensure_bot_module_enabled, if: -> { @resource.is_a?(AgentBot) }
 
   private

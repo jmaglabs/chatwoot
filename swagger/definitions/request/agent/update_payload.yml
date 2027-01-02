@@ -24,3 +24,12 @@ properties:
     type: boolean
     description: Whether the agent is automatically marked offline when they are away.
     example: true
+  systems:
+    type: array
+    items:
+      type: string
+      enum: ['chat', 'social']
+    description: >-
+      The systems the agent opens in the account (chat, social). Without it, a new agent gets all of them
+      and an existing one keeps theirs. Administrators always have all of them.
+    example: ['chat', 'social']

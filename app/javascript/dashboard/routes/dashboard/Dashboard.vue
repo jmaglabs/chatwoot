@@ -7,6 +7,7 @@ import AddAccountModal from 'dashboard/components/app/AddAccountModal.vue';
 
 import { useUISettings } from 'dashboard/composables/useUISettings';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useCurrentSystem, useSystems } from 'dashboard/composables/useSystems';
 import { useWindowSize } from '@vueuse/core';
 
 import wootConstants from 'dashboard/constants/globals';
@@ -41,6 +42,10 @@ export default {
     const { uiSettings, updateUISettings } = useUISettings();
     const { accountId, currentAccount } = useAccount();
     const { width: windowWidth } = useWindowSize();
+    // The assistants belong to the Chat system and stay out of the others;
+    // the windows of an attendance follow the person who has it.
+    const { hasChat } = useSystems();
+    const { isChatSystem } = useCurrentSystem();
 
     return {
       uiSettings,
@@ -48,6 +53,8 @@ export default {
       accountId,
       currentAccount,
       windowWidth,
+      hasChat,
+      isChatSystem,
     };
   },
   data() {
@@ -133,14 +140,14 @@ export default {
     >
       <ModuleUnavailable v-if="unavailableModule" :module="unavailableModule" />
       <router-view v-else />
-      <CopilotLauncher />
-      <AiTeamLauncher />
-      <AttendanceWindows />
+      <CopilotLauncher v-if="isChatSystem" />
+      <AiTeamLauncher v-if="isChatSystem" />
+      <AttendanceWindows v-if="hasChat" />
       <MobileSidebarLauncher
         :is-mobile-sidebar-open="isMobileSidebarOpen"
         @toggle="toggleMobileSidebar"
       />
-      <CopilotContainer />
+      <CopilotContainer v-if="isChatSystem" />
       <CommandBar />
       <AddAccountModal
         :show="showCreateAccountModal"

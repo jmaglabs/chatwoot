@@ -39,3 +39,9 @@ properties:
       - integer
       - 'null'
     description: The custom role id of the agent
+  systems:
+    type: array
+    items:
+      type: string
+      enum: ['chat', 'social']
+    description: The systems the agent opens in the account. An administrator has all of them.

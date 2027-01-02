@@ -161,6 +161,9 @@
       "busy": "busy",
       "role": "role",
       "availability": "availability",
+      "systems": "systems",
+      "chat": "Chat",
+      "social": "Social media",
       "unknown": "unknown role"
     },
     "ITEM": {

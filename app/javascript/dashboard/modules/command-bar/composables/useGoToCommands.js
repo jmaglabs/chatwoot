@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useRoute, useRouter } from 'vue-router';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useSystems } from 'dashboard/composables/useSystems';
 import { getInboxIconByType } from 'dashboard/helper/inbox';
 import {
   pathScopes,
@@ -512,6 +513,8 @@ export function useGoToCommands(isPaywalled = ref(false)) {
   const currentRoute = useRoute();
   const { checkPermissions, checkInstallationType, isFeatureFlagEnabled } =
     usePolicy();
+  // Only the screens of the systems open to the person.
+  const { opens } = useSystems();
 
   const currentAccountId = useMapGetter('getCurrentAccountId');
   const targetLists = Object.fromEntries(
@@ -538,7 +541,7 @@ export function useGoToCommands(isPaywalled = ref(false)) {
   };
 
   const isAvailable = route => {
-    if (!isPermitted(route.meta)) return false;
+    if (!isPermitted(route.meta) || !opens(route)) return false;
     return !isPaywalled.value || isUpgradePageBypassRoute(route.name);
   };
 

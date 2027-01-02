@@ -26,13 +26,31 @@ const PanelStub = {
   template: `<ul><li v-for="item in items" :key="item.name" data-screen>{{ item.label }}</li></ul>`,
 };
 
-const mountMenu = async props => {
+const SEARCH = { search: '<a data-search>Buscar</a>' };
+const ENTRIES = [
+  {
+    key: 'social-home',
+    label: 'Início',
+    icon: 'i-lucide-house',
+    to: { path: '/social' },
+    isActive: true,
+  },
+  {
+    key: 'google-reviews',
+    label: 'Google Business',
+    icon: 'i-lucide-store',
+    to: { path: '/reviews' },
+    count: 4,
+    isActive: false,
+  },
+];
+
+const mountMenu = async (props, slots = SEARCH) => {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: ['/', '/overview', '/settings'].map(path => ({
-      path,
-      component: page,
-    })),
+    routes: ['/', '/overview', '/settings', '/social', '/reviews'].map(
+      path => ({ path, component: page })
+    ),
   });
   await router.push('/');
   return mount(SidebarMobileAreas, {
@@ -55,7 +73,7 @@ const mountMenu = async props => {
       },
       ...props,
     },
-    slots: { search: '<a data-search>Buscar</a>' },
+    slots,
     global: {
       plugins: [router],
       stubs: { Icon: true, SidebarAreaPanel: PanelStub },
@@ -139,6 +157,82 @@ describe('SidebarMobileAreas', () => {
   it('has no overview for who may not open it', async () => {
     const wrapper = await mountMenu({ overview: null });
     expect(names(wrapper)[0]).toBe('service');
+    wrapper.unmount();
+  });
+
+  describe('in a system without areas', () => {
+    const mountSystem = slots =>
+      mountMenu(
+        { overview: null, settings: null, areas: [], entries: ENTRIES },
+        slots
+      );
+
+    it('lists the screens of the system in a single step', async () => {
+      const wrapper = await mountSystem({});
+
+      expect(names(wrapper)).toEqual(['social-home', 'google-reviews']);
+      const home = wrapper.get('[data-area="social-home"]');
+      expect(home.text()).toContain('Início');
+      expect(home.attributes('href')).toBe('/social');
+      expect(home.attributes('aria-current')).toBe('page');
+      const reviews = wrapper.get('[data-area="google-reviews"]');
+      expect(reviews.text()).toContain('4');
+      expect(reviews.attributes('aria-current')).toBeUndefined();
+      wrapper.unmount();
+    });
+
+    it('closes when one of the screens is chosen', async () => {
+      const wrapper = await mountSystem({});
+      await wrapper.get('[data-area="google-reviews"]').trigger('click');
+      expect(wrapper.emitted('close')).toHaveLength(1);
+      wrapper.unmount();
+    });
+
+    it('has no search and no settings when the system has none', async () => {
+      const wrapper = await mountSystem({});
+      expect(wrapper.find('[data-search]').exists()).toBe(false);
+      expect(wrapper.find('[data-area="settings"]').exists()).toBe(false);
+      // The way out of the menu stays.
+      expect(wrapper.find('[data-menu-close]').exists()).toBe(true);
+      wrapper.unmount();
+    });
+  });
+
+  it('keeps the screens of a system above the areas', async () => {
+    const wrapper = await mountMenu({ entries: ENTRIES });
+    expect(names(wrapper)).toEqual([
+      'overview',
+      'social-home',
+      'google-reviews',
+      'service',
+      'crm',
+      'settings',
+    ]);
+    wrapper.unmount();
+  });
+
+  it('shows the way to the other systems above the menu and closes on it', async () => {
+    const wrapper = await mountMenu(
+      {},
+      { ...SEARCH, system: '<a data-system-switcher>Trocar de sistema</a>' }
+    );
+    const switcher = wrapper.get('[data-system-switcher]');
+    const order = wrapper
+      .findAll('[data-system-switcher], [data-search], [data-area]')
+      .map(node => node.element);
+    expect(order[0]).toBe(switcher.element);
+
+    await switcher.trigger('click');
+    expect(wrapper.emitted('close')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('leaves no empty row for a person with a single system', async () => {
+    const wrapper = await mountMenu();
+    expect(wrapper.find('[data-system-switcher]').exists()).toBe(false);
+    expect(wrapper.get('header').element.nextElementSibling).toBe(
+      wrapper.get('[data-search]').element.parentElement
+    );
     wrapper.unmount();
   });
 });

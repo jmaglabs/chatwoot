@@ -14,6 +14,7 @@ import {
 
 import { INSTALLATION_TYPES } from 'dashboard/constants/installationTypes';
 import { isAccountModuleOff } from 'dashboard/helper/accountModules';
+import { userSystems } from 'dashboard/helper/systems';
 
 export function usePolicy() {
   const user = useMapGetter('getCurrentUser');
@@ -76,7 +77,12 @@ export function usePolicy() {
     return true;
   });
 
-  const shouldShow = (featureFlag, permissions, installationTypes) => {
+  // A screen of a system (helper/systems.js) is for who has that system.
+  const hasSystem = system =>
+    !system || userSystems(user.value, accountId.value).includes(system);
+
+  // `system`: the one the screen belongs to (requiredSystem), when it has one.
+  const shouldShow = (featureFlag, permissions, installationTypes, system) => {
     const flag = unref(featureFlag);
     const perms = unref(permissions);
     const installation = unref(installationTypes);
@@ -85,6 +91,7 @@ export function usePolicy() {
     // return false;
     // This supersedes everything
     if (!checkPermissions(perms)) return false;
+    if (!hasSystem(unref(system))) return false;
     if (!checkInstallationType(installation)) return false;
     // An account module turned off in Super Admin is hidden on every installation.
     if (isAccountModuleOff(getAccount.value(accountId.value), flag))

@@ -5,6 +5,8 @@ module GoogleBusinessReviewAnswer
   extend ActiveSupport::Concern
 
   included do
+    account_system :social
+
     rescue_from GoogleBusiness::Error do |error|
       body = { message: error.message, code: error.reason }
       body[:review] = (payload(@review.reload) unless @review.destroyed?) unless error.reason == :reply_busy

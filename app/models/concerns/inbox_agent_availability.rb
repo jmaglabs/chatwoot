@@ -1,11 +1,11 @@
 module InboxAgentAvailability
   extend ActiveSupport::Concern
 
-  # The members whose role opens its conversations: an email inbox needs the Webmail.
+  # The members who open its conversations: they have the Chat system (AccountSystems), and in an
+  # email inbox their role has the Webmail.
   def serving_members
-    return members unless email?
-
-    members.where(id: account.account_users.allowed('webmail_view').select(:user_id))
+    people = members.where.not(id: account.account_users.without_system(AccountSystems::CHAT).select(:user_id))
+    email? ? people.where(id: account.account_users.allowed('webmail_view').select(:user_id)) : people
   end
 
   def assignable_agent?(user_id)

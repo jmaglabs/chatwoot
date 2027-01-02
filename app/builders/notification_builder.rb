@@ -27,7 +27,7 @@ class NotificationBuilder
     return if notification_type == 'conversation_creation' && !user_subscribed_to_notification?
     # skip notifications for blocked conversations except for user mentions and scheduled reminders
     return if primary_actor.contact.blocked? && %w[conversation_mention conversation_reminder].exclude?(notification_type)
-    # respect conversation access (inbox/team membership and custom-role permissions)
+    # respect the systems of the person and the conversation access (inbox/team membership and custom-role permissions)
     return unless user_can_access_conversation?
 
     user.notifications.create!(
@@ -40,10 +40,13 @@ class NotificationBuilder
   end
 
   def user_can_access_conversation?
+    account_user = AccountUser.find_by(account_id: account.id, user_id: user.id)
+    # notifications belong to the Chat system: a person without it gets none (AccountSystems)
+    return false if account_user && !account_user.system?(AccountSystems::CHAT)
+
     conversation = primary_actor.is_a?(Conversation) ? primary_actor : primary_actor.try(:conversation)
     return true if conversation.blank?
 
-    account_user = AccountUser.find_by(account_id: account.id, user_id: user.id)
     return false if account_user.blank?
 
     ConversationPolicy.new(

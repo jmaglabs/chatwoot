@@ -6,6 +6,10 @@ import { routes as companyRoutes } from './companies/routes';
 import { routes as inboxRoutes } from './inbox/routes';
 import { routes as webmailRoutes } from './webmail/webmail.routes';
 import { frontendURL } from '../../helper/URLHelper';
+import {
+  SYSTEM_CHOOSER_PATH,
+  SYSTEM_CHOOSER_ROUTE,
+} from '../../helper/systems';
 import { FEATURE_FLAGS } from '../../featureFlags';
 import helpcenterRoutes from './helpcenter/helpcenter.routes';
 import campaignsRoutes from './campaigns/campaigns.routes';
@@ -16,6 +20,7 @@ import NoAccounts from './noAccounts/Index.vue';
 import ShopifySelectAccount from './shopify/SelectAccount.vue';
 import OnboardingAccountDetails from './onboarding/Index.vue';
 import OnboardingInboxSetup from './onboarding/InboxSetup.vue';
+import SystemChooser from './systems/SystemChooser.vue';
 import { routes as supportCaseRoutes } from './crm/supportCaseRoutes';
 import { routes as funnelRoutes } from './crm/funnels/funnel.routes';
 import { routes as aiAgentRoutes } from './crm/aiAgents/aiAgents.routes';
@@ -123,6 +128,16 @@ export default {
         permissions: ['administrator', 'agent', 'custom_role'],
       },
       component: OnboardingInboxSetup,
+    },
+    {
+      // Which system to open, asked after every login. Outside the container:
+      // no menu of any system yet.
+      path: frontendURL(`accounts/:accountId/${SYSTEM_CHOOSER_PATH}`),
+      name: SYSTEM_CHOOSER_ROUTE,
+      meta: {
+        permissions: ['administrator', 'agent', 'custom_role'],
+      },
+      component: SystemChooser,
     },
     {
       path: frontendURL('accounts/:accountId/suspended'),

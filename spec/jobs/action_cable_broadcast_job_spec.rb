@@ -50,4 +50,39 @@ RSpec.describe ActionCableBroadcastJob do
       { event: Events::Types::CONVERSATION_STATUS_CHANGED, data: conversation.reload.widget_push_event_data.merge(account_id: account.id) }
     )
   end
+
+  describe 'systems of the people (AccountSystems)' do
+    let(:admin) { create(:user, account: account, role: :administrator) }
+    let(:chat_only) { person(%w[chat]) }
+    let(:social_only) { person(%w[social]) }
+    let(:tokens) { [admin, chat_only, social_only].map(&:pubsub_token) + ['contact-token', "account_#{account.id}"] }
+
+    def person(systems)
+      create(:user, account: account, role: :agent).tap { |user| user.account_users.find_by(account: account).update!(systems: systems) }
+    end
+
+    # Who gets the event. The people are created first: giving them their systems is an event too.
+    def receivers(event_name, members = tokens)
+      received = []
+      allow(ActionCable.server).to receive(:broadcast) { |token, _payload| received << token }
+      described_class.perform_now(members, event_name, { id: 1, account_id: account.id })
+      received
+    end
+
+    it 'does not send a Chat event to a person without the Chat' do
+      expect(receivers(Events::Types::MESSAGE_CREATED)).to eq(tokens - [social_only.pubsub_token])
+    end
+
+    it 'does not send a Social media event to a person without Social media' do
+      expect(receivers(InstagramComment::CABLE_EVENT)).to eq(tokens - [chat_only.pubsub_token])
+    end
+
+    it 'sends everyone what every system needs' do
+      expect(receivers(Events::Types::ACCOUNT_CACHE_INVALIDATED)).to eq(tokens)
+    end
+
+    it 'sends nothing when no one with the system is left' do
+      expect(receivers(Events::Types::MESSAGE_CREATED, [social_only.pubsub_token])).to eq([])
+    end
+  end
 end
