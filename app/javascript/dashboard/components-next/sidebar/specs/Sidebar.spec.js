@@ -179,7 +179,14 @@ const buildRouter = () =>
     ],
   });
 
-const buildStore = ({ role, inboxes, allUnread, googleReviews, counts }) =>
+const buildStore = ({
+  role,
+  inboxes,
+  allUnread,
+  activeCount,
+  googleReviews,
+  counts,
+}) =>
   createStore({
     getters: {
       getCurrentAccountId: () => 1,
@@ -189,6 +196,7 @@ const buildStore = ({ role, inboxes, allUnread, googleReviews, counts }) =>
       'accounts/isRTL': () => false,
       'globalConfig/isACustomBrandedInstance': () => false,
       'conversationUnreadCounts/getAllUnreadCount': () => allUnread,
+      'conversationActiveCount/getCount': () => activeCount,
       'crmAlerts/getOpenCount': () => counts.alerts || 0,
       'notifications/getUnreadCount': () => counts.inbox || 0,
       'webmail/getTotalUnread': () => counts.webmail || 0,
@@ -220,6 +228,7 @@ const mountSidebar = async ({
   inboxes = [],
   auditShared = false,
   allUnread = 0,
+  activeCount = 0,
   googleReviews = false,
   counts = {},
   path = '/',
@@ -252,6 +261,7 @@ const mountSidebar = async ({
     role,
     inboxes,
     allUnread,
+    activeCount,
     googleReviews,
     counts,
   });
@@ -1099,13 +1109,16 @@ describe('Sidebar conversations', () => {
     expect(conversationItem(wrapper, 'Channels').children).toEqual([]);
   });
 
-  // The server already leaves emails and phone calls out of the total.
-  it('shows the total of the server on "Todas as conversas"', async () => {
+  it('shows the open and pending conversations, not the unread ones', async () => {
     const wrapper = await mountSidebar({
       inboxes: [PHONE, EMAIL, WHATSAPP],
       allUnread: 5,
+      activeCount: 7,
     });
-    expect(conversationItem(wrapper, 'All').badgeCount).toBe(5);
+    expect(conversationItem(wrapper, 'All').badgeCount).toBe(7);
+    // Also on the name of the group, for when it is closed.
+    expect(entryNamed(wrapper, 'Conversation').unreadCount).toBe(7);
+    expect(areaNamed(wrapper, 'service').count).toBe(7);
   });
 
   it('lights "Ligações" while a phone call is open', async () => {
@@ -1120,7 +1133,7 @@ describe('Sidebar conversations', () => {
 describe('Sidebar counts', () => {
   it('adds up on the icon of the area what waits in its screens', async () => {
     const wrapper = await mountSidebar({
-      allUnread: 5,
+      activeCount: 5,
       googleReviews: true,
       counts: { alerts: 2, webmail: 3, reviews: 4 },
     });
@@ -1136,7 +1149,7 @@ describe('Sidebar counts', () => {
 
   it('leaves out what the person hid or may not open', async () => {
     const wrapper = await mountSidebar({
-      allUnread: 5,
+      activeCount: 5,
       counts: { alerts: 2, webmail: 3 },
       layout: { hidden_items: ['Webmail'] },
     });
@@ -1230,7 +1243,7 @@ describe('Sidebar on a phone', () => {
   it('gives the list of areas the same areas, counts and settings', async () => {
     const wrapper = await mountSidebar({
       path: '/app/accounts/1/crm_reminders',
-      allUnread: 5,
+      activeCount: 5,
     });
     expect(wrapper.findComponent(SidebarAreaRail).exists()).toBe(false);
     const menu = wrapper.getComponent(SidebarMobileAreas);
