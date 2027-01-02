@@ -42,6 +42,19 @@ RSpec.describe ShortLinks do
     end
   end
 
+  it 'is off when the value has more than one domain: it takes one address, not a list' do
+    ['go.example.com,l.example.org', 'go.example.com, l.example.org', 'go.example.com l.example.org', 'go.example.com;l.example.org',
+     'go.example.com|l.example.org', "go.example.com\nl.example.org", 'https://go.example.com,https://l.example.org',
+     'https://go.example.com https://l.example.org'].each do |typed|
+      with_domain(typed) do
+        expect(described_class).not_to be_enabled, typed
+        expect(described_class.url_for('promo')).to be_nil, typed
+        expect(described_class.host?('go.example.com')).to be(false), typed
+        expect(described_class.host?('l.example.org')).to be(false), typed
+      end
+    end
+  end
+
   it 'is off when the address is the one of the panel or of the help center, which would stop opening' do
     with_domain('app.example.com') { expect(described_class).not_to be_enabled }
     with_domain('https://APP.example.com:443') { expect(described_class).not_to be_enabled }
@@ -61,6 +74,17 @@ RSpec.describe ShortLinks do
     allow(Rails.logger).to receive(:warn)
     with_domain('app.example.com') { described_class.enabled? }
     expect(Rails.logger).to have_received(:warn).with('SHORT_LINKS_DOMAIN is the address of the panel or of the help center: short links are off.')
+  end
+
+  it 'says in the log that the value is not a valid address, a list of domains included, once for each value it reads' do
+    allow(Rails.logger).to receive(:warn)
+    [nil, 'go.example.com'].each { |typed| with_domain(typed) { described_class.enabled? } }
+    expect(Rails.logger).not_to have_received(:warn).with(a_string_starting_with('SHORT_LINKS_DOMAIN'))
+
+    ['go.example.com,l.example.org', 'go.example.com l.example.org', 'go.example.com/links'].each do |typed|
+      with_domain(typed) { 3.times { described_class.enabled? } }
+    end
+    expect(Rails.logger).to have_received(:warn).with('SHORT_LINKS_DOMAIN is not a valid address: short links are off.').exactly(3).times
   end
 
   it 'knows its own host as it comes in a request' do
