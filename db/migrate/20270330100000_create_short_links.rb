@@ -5,6 +5,8 @@
 #   address is one for every account.
 # short_link_clicks: one row per opening, for the report. It says nothing about who opened: no IP
 #   address, no browser name, no contact. Only the site it came from and the kind of device.
+#   No foreign key to the links: a link can have millions of openings, so it is deleted at once and
+#   they leave after it, in parts (ShortLinkClick.forget).
 # short_link_retired_slugs: the endings of deleted links. They stay taken, so that what was printed
 #   or sent never opens the page of another account.
 #
@@ -42,7 +44,7 @@ class CreateShortLinks < ActiveRecord::Migration[8.0]
 
   def create_clicks
     create_table :short_link_clicks do |t|
-      t.references :short_link, null: false, foreign_key: { on_delete: :cascade }, index: false
+      t.bigint :short_link_id, null: false
       t.bigint :account_id, null: false
       t.string :referrer_host, limit: 100
       t.string :device, limit: 10, null: false

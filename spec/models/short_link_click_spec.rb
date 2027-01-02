@@ -43,9 +43,52 @@ RSpec.describe ShortLinkClick do
     expect(link.reload.clicks_count).to eq(0)
   end
 
-  it 'leaves with the link' do
-    described_class.record(link, visit)
+  describe 'leaving' do
+    let(:other) { create(:short_link) }
 
-    expect { link.destroy! }.to change(described_class, :count).by(-1)
+    before do
+      5.times { described_class.record(link, visit) }
+      described_class.record(other, visit)
+    end
+
+    # What the block answered, and in how many commands the openings were deleted.
+    def deletes_of(&)
+      statements = []
+      listener = ->(*, payload) { statements << payload[:sql] if payload[:sql].start_with?('DELETE FROM "short_link_clicks"') }
+      done = ActiveSupport::Notifications.subscribed(listener, 'sql.active_record', &)
+      [done, statements.size]
+    end
+
+    it 'leaves after its link, in a job of its own: the link is deleted at once' do
+      expect { link.destroy! }.to have_enqueued_job(ShortLinks::ForgetClicksJob).with('short_link_id', link.id).on_queue('low')
+      expect(described_class.where(short_link_id: link.id).count).to eq(5)
+
+      perform_enqueued_jobs(only: ShortLinks::ForgetClicksJob)
+
+      expect(described_class.pluck(:short_link_id)).to eq([other.id])
+    end
+
+    it 'has no foreign key to the links, which would delete millions of rows in one command' do
+      expect(described_class.connection.foreign_keys(described_class.table_name)).to be_empty
+    end
+
+    it 'is deleted in parts, and only what was asked' do
+      stub_const('ShortLinkClick::FORGET_BATCH', 2)
+
+      expect(deletes_of { described_class.forget(described_class.where(short_link_id: link.id)) }).to eq([true, 3])
+      expect(described_class.pluck(:short_link_id)).to eq([other.id])
+    end
+
+    it 'stops when its time is over, and says that there is more' do
+      stub_const('ShortLinkClick::FORGET_BATCH', 2)
+
+      expect(deletes_of { described_class.forget(described_class.all, budget: 0.seconds) }).to eq([false, 1])
+      expect(described_class.count).to eq(4)
+    end
+
+    it 'takes one command when there is little to delete' do
+      expect(deletes_of { described_class.forget(described_class.all) }).to eq([true, 1])
+      expect(described_class.count).to eq(0)
+    end
   end
 end

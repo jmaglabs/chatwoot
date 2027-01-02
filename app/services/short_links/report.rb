@@ -1,8 +1,9 @@
 # The report of clicks of the short links of an account: the last `days` days, today included, in
 # the time zone of who reads it. Optionally of one link or of one campaign.
 #
-# It counts the openings kept in short_link_clicks (ShortLinkClick::KEPT_FOR); the total of each
-# link, which never leaves, is ShortLink#clicks_count.
+# It counts the openings kept in short_link_clicks (ShortLinkClick::KEPT_FOR) of the links the
+# account has: the ones of a deleted link are out at once, before they leave the table. The total
+# of each link, which never leaves, is ShortLink#clicks_count.
 class ShortLinks::Report
   DEFAULT_DAYS = 30
   MAX_DAYS = ShortLinkClick::KEPT_FOR.in_days.to_i
@@ -11,11 +12,11 @@ class ShortLinks::Report
 
   def initialize(account, params)
     @account = account
-    days = params[:days].to_i
+    days = params[:days].to_s.to_i
     @days = days.positive? ? days.clamp(1, MAX_DAYS) : DEFAULT_DAYS
     @zone = ActiveSupport::TimeZone[params[:timezone].to_s] || ActiveSupport::TimeZone['UTC']
-    @link_id = params[:short_link_id].presence
-    @campaign = params[:campaign].presence
+    @link_id = params[:short_link_id].presence && params[:short_link_id].to_s.to_i
+    @campaign = params[:campaign].to_s.delete("\0").presence
   end
 
   def to_h
@@ -35,10 +36,10 @@ class ShortLinks::Report
   end
 
   def clicks
-    found = ShortLinkClick.where(account_id: @account.id, created_at: range)
-    found = found.where(short_link_id: @link_id.to_i) if @link_id
-    found = found.where(short_link_id: @account.short_links.where(utm_campaign: @campaign.to_s).select(:id)) if @campaign
-    found
+    links = @account.short_links
+    links = links.where(id: @link_id) if @link_id
+    links = links.where(utm_campaign: @campaign) if @campaign
+    ShortLinkClick.where(account_id: @account.id, created_at: range, short_link_id: links.select(:id))
   end
 
   def by_day

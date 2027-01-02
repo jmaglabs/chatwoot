@@ -86,8 +86,10 @@ module ShortLinks
     address
   end
 
+  # The host of an address of the product, also when it was written without http:// or https://.
   def own_host(url)
-    host_name(URI.parse(url.to_s.strip).host)
+    text = url.to_s.strip
+    host_name(URI.parse(text.include?('://') ? text : "https://#{text}").host)
   rescue URI::InvalidURIError
     nil
   end

@@ -102,9 +102,26 @@ RSpec.describe ShortLinks::Report do
     expect(found[:campaigns].first).to eq(name: 'campaign-11', clicks: 14)
   end
 
-  it 'forgets the openings of a deleted link' do
+  it 'leaves out the openings of a deleted link at once, before they leave the table' do
     plain.destroy!
 
-    expect(report(days: 3, timezone: 'America/Sao_Paulo')).to include(total: 2, links: [a_hash_including(slug: 'summer')])
+    expect(ShortLinkClick.where(short_link_id: plain.id).count).to eq(3)
+    expect(report(days: 3, timezone: 'America/Sao_Paulo')).to include(
+      total: 2, links: [a_hash_including(slug: 'summer')], sources: [{ host: 'social.example', clicks: 2 }],
+      devices: [{ device: 'mobile', clicks: 2 }, { device: 'desktop', clicks: 0 }, { device: 'tablet', clicks: 0 }, { device: 'other', clicks: 0 }],
+      by_day: [{ date: '2031-05-18', clicks: 0 }, { date: '2031-05-19', clicks: 1 }, { date: '2031-05-20', clicks: 1 }]
+    )
+    expect(report(days: 3, short_link_id: plain.id)).to include(total: 0, links: [])
+  end
+
+  it 'reads whatever comes in the place of the period, the link, the campaign and the time zone' do
+    { { days: { a: 1 } } => 30, { days: %w[7 8] } => 30, { days: '9' * 40 } => 400, { timezone: { a: 1 } } => 30,
+      { timezone: "UTC\u0000" } => 30 }.each do |params, days|
+      expect(report(**params)).to include(days: days, total: 5), params.to_s
+    end
+    unread = [{ short_link_id: { a: 1 } }, { short_link_id: %w[x] }, { short_link_id: 'abc' }, { campaign: %w[summer] }, { campaign: { a: 1 } }]
+    unread.each { |params| expect(report(days: 3, **params)).to include(total: 0, links: []), params.to_s }
+    expect(report(days: 3, campaign: "sum\u0000mer")).to include(total: 2)
+    expect(report(days: 3, short_link_id: "#{plain.id}\u0000")).to include(total: 3)
   end
 end

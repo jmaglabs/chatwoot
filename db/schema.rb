@@ -4639,7 +4639,6 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_30_100000) do
   add_foreign_key "message_status_events", "accounts", on_delete: :cascade
   add_foreign_key "message_status_events", "messages", on_delete: :cascade
   add_foreign_key "shopify_custom_apps", "accounts"
-  add_foreign_key "short_link_clicks", "short_links", on_delete: :cascade
   add_foreign_key "short_links", "accounts", on_delete: :cascade
   add_foreign_key "short_links", "users", column: "created_by_id", on_delete: :nullify
   add_foreign_key "social_media_collection_items", "social_media_collections", column: "collection_id", on_delete: :cascade

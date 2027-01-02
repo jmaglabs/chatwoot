@@ -9,6 +9,11 @@ class ShortLinks::HostGate
   FLAG = 'short_links.gate'.freeze
   INNER = '/short-links-gate'.freeze
   SLUG = %r{\A/([A-Za-z0-9_-]{1,64})/?\z}
+  # What goes on of what came after the question mark: the plain pairs, as a click id of an ad is.
+  # The rest stays here, so a percent sign, a broken accent or a list there never stops a link.
+  PLAIN_PAIR = /\A[A-Za-z0-9_]{1,32}=[A-Za-z0-9_.~-]{1,512}\z/
+  MAX_PAIRS = 20
+  UNREAD = %w[HTTP_ACCEPT CONTENT_TYPE].freeze
   READS = %w[GET HEAD].freeze
   # Previews of the links in other apps need to read them; what keeps them out of searches is X-Robots-Tag.
   ROBOTS = "User-agent: *\nDisallow:\n".freeze
@@ -43,15 +48,23 @@ class ShortLinks::HostGate
     "#{INNER}/#{slug.downcase}" if slug
   end
 
+  # A link opens the same way for whatever asks: the kind of answer that was asked for and what was
+  # sent along are not read, so a strange one never stops a link either.
   def pass(env, inner)
-    query = env['QUERY_STRING'].to_s
+    query = plain_query(env['QUERY_STRING'])
     full = query.empty? ? inner : "#{inner}?#{query}"
     env[FLAG] = true
     env['SCRIPT_NAME'] = ''
     env['PATH_INFO'] = inner
+    env['QUERY_STRING'] = query
     env['REQUEST_URI'] = full
     env['ORIGINAL_FULLPATH'] = full
+    UNREAD.each { |header| env.delete(header) }
     @app.call(env)
+  end
+
+  def plain_query(query)
+    query.to_s.b.split('&').grep(PLAIN_PAIR).first(MAX_PAIRS).join('&')
   end
 
   def refuse(env)

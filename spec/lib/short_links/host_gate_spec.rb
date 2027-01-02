@@ -12,9 +12,10 @@ RSpec.describe ShortLinks::HostGate do
 
   around { |example| with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com') { example.run } }
 
-  def call(path, host: 'go.example.com', verb: 'GET', forwarded: nil)
-    env = Rack::MockRequest.env_for("http://#{host}#{path}", method: verb).merge('HTTP_HOST' => host)
-    env['HTTP_X_FORWARDED_HOST'] = forwarded if forwarded
+  # `query` as it arrives, also what no address of a test could carry; `headers` as the server gives them.
+  def call(path, host: 'go.example.com', verb: 'GET', query: nil, headers: {})
+    env = Rack::MockRequest.env_for("http://#{host}#{path}", method: verb).merge('HTTP_HOST' => host).merge(headers)
+    env['QUERY_STRING'] = query if query
     status, response_headers, body = gate.call(env)
     [status, response_headers, body.to_a.join]
   end
@@ -23,11 +24,18 @@ RSpec.describe ShortLinks::HostGate do
     seen.map { |env| env['PATH_INFO'] }
   end
 
+  # What a proxy in front of the product tells about the address that was typed.
+  def told(host)
+    { 'HTTP_X_FORWARDED_HOST' => host }
+  end
+
   it 'lets every other address through untouched' do
-    status, _headers, body = call('/app/login', host: 'app.example.com')
+    status, _headers, body = call('/app/login', host: 'app.example.com', query: 'next=/a b&off=10%',
+                                                headers: { 'HTTP_ACCEPT' => 'text/html', 'CONTENT_TYPE' => 'text/plain' })
 
     expect([status, body]).to eq([200, 'the product'])
-    expect(seen.first).to include('PATH_INFO' => '/app/login')
+    expect(seen.first).to include('PATH_INFO' => '/app/login', 'QUERY_STRING' => 'next=/a b&off=10%', 'HTTP_ACCEPT' => 'text/html',
+                                  'CONTENT_TYPE' => 'text/plain')
     expect(seen.first).not_to have_key(described_class::FLAG)
   end
 
@@ -38,7 +46,7 @@ RSpec.describe ShortLinks::HostGate do
     end
   end
 
-  it 'takes a link to the inner path, in small letters, with what came after the question mark' do
+  it 'takes a link to the inner path, in small letters, with the plain pairs that came after the question mark' do
     call('/Promo-2027?gclid=abc&x=1')
 
     expect(seen.first).to include(
@@ -46,6 +54,34 @@ RSpec.describe ShortLinks::HostGate do
       'REQUEST_URI' => '/short-links-gate/promo-2027?gclid=abc&x=1', 'ORIGINAL_FULLPATH' => '/short-links-gate/promo-2027?gclid=abc&x=1',
       described_class::FLAG => true
     )
+  end
+
+  it 'leaves at the door what is not a plain pair, so that nothing there stops a link' do
+    {
+      'off=10%' => '',
+      'gclid=Cj0_abc-1.2~x&off=10%&fbclid=IwAR0' => 'gclid=Cj0_abc-1.2~x&fbclid=IwAR0',
+      'a=%E7%E3o&b=%zz&c=1' => 'c=1',
+      "a=\xE7\xE3o&gclid=abc".b => 'gclid=abc',
+      'a=1&a[b]=2&a[]=3' => 'a=1',
+      'next=https://evil.example&=x&y=&z&&ok=1' => 'ok=1',
+      "#{'k' * 33}=1&k=#{'v' * 513}&ok=#{'v' * 512}" => "ok=#{'v' * 512}",
+      Array.new(25) { |index| "p#{index}=1" }.join('&') => Array.new(20) { |index| "p#{index}=1" }.join('&')
+    }.each do |query, passed|
+      seen.clear
+      call('/promo', query: query)
+
+      full = passed.empty? ? '/short-links-gate/promo' : "/short-links-gate/promo?#{passed}"
+      expect(seen.first).to include('QUERY_STRING' => passed, 'REQUEST_URI' => full, 'ORIGINAL_FULLPATH' => full), query
+    end
+  end
+
+  it 'does not read the kind of answer that was asked for, nor what was sent along' do
+    call('/promo', headers: { 'HTTP_ACCEPT' => 'anything', 'CONTENT_TYPE' => 'application/json', 'HTTP_USER_AGENT' => 'A browser',
+                              'HTTP_REFERER' => 'https://social.example/p/1', 'HTTP_ACCEPT_LANGUAGE' => 'pt-BR' })
+
+    expect(seen.first).not_to include('HTTP_ACCEPT', 'CONTENT_TYPE')
+    expect(seen.first).to include('HTTP_USER_AGENT' => 'A browser', 'HTTP_REFERER' => 'https://social.example/p/1',
+                                  'HTTP_ACCEPT_LANGUAGE' => 'pt-BR')
   end
 
   it 'takes the bare address and a link with a bar at the end' do
@@ -94,13 +130,13 @@ RSpec.describe ShortLinks::HostGate do
 
   it 'knows the address in any case, with a port, and when a proxy tells it' do
     expect(call('/app/login', host: 'GO.Example.com:443').first).to eq(404)
-    expect(call('/app/login', host: 'internal:3000', forwarded: 'go.example.com').first).to eq(404)
-    expect(call('/app/login', host: 'internal:3000', forwarded: 'edge.example.net, go.example.com').first).to eq(404)
+    expect(call('/app/login', host: 'internal:3000', headers: told('go.example.com')).first).to eq(404)
+    expect(call('/app/login', host: 'internal:3000', headers: told('edge.example.net, go.example.com')).first).to eq(404)
     expect(seen).to be_empty
   end
 
   it 'gains nothing for who makes up the header on the address of the panel' do
-    status, = call('/app/login', host: 'app.example.com', forwarded: 'go.example.com')
+    status, = call('/app/login', host: 'app.example.com', headers: told('go.example.com'))
 
     expect(status).to eq(404)
     expect(seen).to be_empty

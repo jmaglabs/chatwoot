@@ -14,7 +14,7 @@ class Api::V1::Accounts::ShortLinksController < Api::V1::Accounts::BaseControlle
 
   def index
     found = filtered_links.public_send(SORTS.fetch(params[:sort].to_s, :recent_first))
-                          .includes(:created_by).page(params[:page].to_i.clamp(1, 100_000)).per(PER_PAGE)
+                          .includes(:created_by).page(params[:page].to_s.to_i.clamp(1, 100_000)).per(PER_PAGE)
     render json: { payload: found.map { |link| link_json(link) }, meta: list_meta(found) }
   end
 
@@ -61,7 +61,7 @@ class Api::V1::Accounts::ShortLinksController < Api::V1::Accounts::BaseControlle
 
   def filtered_links
     found = links.in_state(params[:state])
-    found = found.where(utm_campaign: params[:campaign].to_s) if params[:campaign].present?
+    found = found.where(utm_campaign: params[:campaign].to_s.delete("\0")) if params[:campaign].present?
     params[:q].present? ? found.matching(params[:q]) : found
   end
 

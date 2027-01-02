@@ -417,8 +417,10 @@ class Rack::Attack
            limit: ENV.fetch('RATE_LIMIT_SHORT_LINK_CREATE', '300').to_i, period: 1.hour) do |req|
     next unless req.post?
 
-    match_data = %r{\A/api/v1/accounts/(?<account_id>\d+)/short_links/?\z}.match(req.path_without_extensions)
-    match_data[:account_id] if match_data.present?
+    # A conta como as rotas a leem: "01", "%31" e "1abc" são a conta 1, e "//" vale como "/".
+    path = req.path_without_extensions.to_s.b.squeeze('/')
+    match_data = %r{\A/api/v1/accounts/(?<account_id>[^/]+)/short_links/?\z}.match(path)
+    Rack::Utils.unescape_path(match_data[:account_id]).to_i if match_data.present?
   end
 
   ## Prevent abuse of agent delete API (per account)

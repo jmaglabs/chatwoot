@@ -49,6 +49,14 @@ RSpec.describe ShortLinks do
     with_domain('go.example.com', helpcenter: 'https://help.example.com') { expect(described_class).to be_enabled }
   end
 
+  it 'knows the address of the panel also when it was written without http:// or https://' do
+    with_domain('app.example.com', frontend: 'app.example.com') { expect(described_class).not_to be_enabled }
+    with_domain('app.example.com', frontend: ' APP.example.com:3000 ') { expect(described_class).not_to be_enabled }
+    with_domain('help.example.com', helpcenter: 'help.example.com') { expect(described_class).not_to be_enabled }
+    with_domain('go.example.com', frontend: 'app.example.com') { expect(described_class).to be_enabled }
+    with_domain('go.example.com', frontend: 'not an address', helpcenter: '') { expect(described_class).to be_enabled }
+  end
+
   it 'says why in the log' do
     allow(Rails.logger).to receive(:warn)
     with_domain('app.example.com') { described_class.enabled? }

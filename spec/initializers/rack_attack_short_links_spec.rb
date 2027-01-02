@@ -24,9 +24,18 @@ describe 'Rack::Attack short link throttles' do
   end
 
   it 'counts the creation of links by account' do
-    expect(throttle_key(creation, '/api/v1/accounts/42/short_links', method: 'POST')).to eq('42')
-    expect(throttle_key(creation, '/api/v1/accounts/42/short_links/', method: 'POST')).to eq('42')
-    expect(throttle_key(creation, '/api/v1/accounts/42/short_links.json', method: 'POST')).to eq('42')
+    expect(throttle_key(creation, '/api/v1/accounts/42/short_links', method: 'POST')).to eq(42)
+    expect(throttle_key(creation, '/api/v1/accounts/42/short_links/', method: 'POST')).to eq(42)
+    expect(throttle_key(creation, '/api/v1/accounts/42/short_links.json', method: 'POST')).to eq(42)
+  end
+
+  it 'counts as the same account every way of writing its address that the routes read as that account' do
+    ['/api/v1/accounts/042/short_links', '/api/v1/accounts/%34%32/short_links', '/api/v1/accounts/42abc/short_links',
+     '/api/v1/accounts/%2042/short_links', '/api/v1/accounts/+42/short_links', '/api/v1/accounts/42%2Fx/short_links',
+     '/api/v1/accounts/42%00/short_links', '/api/v1/accounts/42;x/short_links', '//api/v1//accounts/42//short_links',
+     '/api/v1/accounts/42/short_links//', '/api/v1/accounts/42/short_links.anything'].each do |path|
+      expect(throttle_key(creation, path, method: 'POST')).to eq(42), path
+    end
   end
 
   it 'does not count reading, changing nor other paths' do

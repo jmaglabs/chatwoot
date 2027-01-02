@@ -13,6 +13,7 @@ en:
       slug_fixed: 'The ending of a link cannot be changed. Create another link.'
       expires_invalid: 'Enter a valid date and time for the expiry.'
       expires_past: 'The expiry needs to be in the future.'
+      active_invalid: 'The link needs to be either on or turned off.'
       too_many: 'This account reached the limit of %{max} short links. Delete the ones no longer in use.'
     pages:
       not_found:

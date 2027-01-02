@@ -11,9 +11,16 @@ RSpec.describe 'Short links on their own address', type: :request do
 
   around { |example| with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com') { example.run } }
 
-  def open_link(path, host: 'go.example.com', verb: :get, agent: phone, **headers)
+  # `raw` is what arrives exactly as it is: the `query` after the question mark, also what the
+  # address of a test could not carry, and a `body` sent along, which a link never reads.
+  def open_link(path, host: 'go.example.com', verb: :get, raw: {}, **headers)
     host! host
-    public_send(verb, path, headers: { 'User-Agent' => agent }.merge(headers))
+    env = { 'QUERY_STRING' => raw[:query] }.compact
+    if raw[:body]
+      env['rack.input'] = StringIO.new(raw[:body])
+      env['CONTENT_LENGTH'] = raw[:body].bytesize.to_s
+    end
+    public_send(verb, path, headers: { 'User-Agent' => phone }.merge(headers), env: env)
     response
   end
 
@@ -50,12 +57,42 @@ RSpec.describe 'Short links on their own address', type: :request do
       expect(response.headers['Location']).to eq('https://shop.example.com/offer?ref=1&utm_source=newsletter&utm_campaign=verao-2027&gclid=Cj0_abc-1.2')
     end
 
+    it 'opens whatever came after the question mark, and still passes on the click id of the ad' do
+      unreadable = ['off=10%', 'q=%E7%E3o', 'a=%zz', 'a=1&a[b]=2', 'a[]=1&a[b]=2', "q=\xE7\xE3o".b, '%', '&&=&;', "a=#{'%' * 3_000}"]
+
+      unreadable.each do |query|
+        open_link('/promo-2027', raw: { query: "#{query}&gclid=Cj0_abc-1.2" })
+
+        expect(response).to have_http_status(:found), query.inspect
+        expect(response.headers['Location']).to eq('https://shop.example.com/offer?ref=1&gclid=Cj0_abc-1.2'), query.inspect
+      end
+      expect(link.reload.clicks_count).to eq(unreadable.size)
+    end
+
+    it 'opens the same way whatever kind of answer is asked for, and whatever is sent along' do
+      # Each one is the headers of a request and, for some, what it sends along.
+      strange = [
+        [{ 'Accept' => 'junk' }], [{ 'Accept' => '*' }], [{ 'Accept' => "text/\xFFhtml".b }], [{ 'Accept' => 'application/json' }],
+        [{ 'Accept' => 'image/webp' }], [{ 'Content-Type' => 'junk' }], [{ 'Content-Type' => 'application/json' }, '{'],
+        [{ 'Content-Type' => 'application/x-www-form-urlencoded' }, 'a=%zz&a=1&a[b]=2'],
+        [{ 'Content-Type' => 'multipart/form-data; boundary=x' }, 'junk']
+      ]
+
+      strange.each do |headers, body|
+        expect(open_link('/promo-2027', raw: { body: body }, **headers)).to have_http_status(:found), headers.inspect
+        expect(response.headers['Location']).to eq('https://shop.example.com/offer?ref=1'), headers.inspect
+        expect(open_link('/nothing-here', raw: { body: body }, **headers)).to have_http_status(:not_found), headers.inspect
+        expect(response.body).to include('<title>Link not found</title>'), headers.inspect
+      end
+      expect(link.reload.clicks_count).to eq(strange.size)
+    end
+
     it 'opens but does not count what is not a person opening it' do
       previews = ['WhatsApp/2.23.20.0', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'TelegramBot (like TwitterBot)',
                   'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'curl/8.5.0', '']
 
       expect do
-        previews.each { |agent| expect(open_link('/promo-2027', agent: agent)).to have_http_status(:found), agent }
+        previews.each { |agent| expect(open_link('/promo-2027', 'User-Agent' => agent)).to have_http_status(:found), agent }
         expect(open_link('/promo-2027', verb: :head)).to have_http_status(:found)
         expect(open_link('/promo-2027', 'Sec-Purpose' => 'prefetch;prerender')).to have_http_status(:found)
       end.not_to change(ShortLinkClick, :count)
@@ -90,6 +127,9 @@ RSpec.describe 'Short links on their own address', type: :request do
 
       open_link('/')
       expect_page(:not_found, 'Link not found')
+
+      open_link('/nothing-here', raw: { query: 'a=%zz&off=10%' })
+      expect_page(:not_found, 'Link not found')
     end
 
     it 'says it is no longer available when it was turned off, expired or deleted' do
@@ -113,6 +153,13 @@ RSpec.describe 'Short links on their own address', type: :request do
       open_link('/promo-2027')
 
       expect_page(:gone, 'This link is no longer available')
+    end
+
+    it 'does not go round in circles when the address of the links became the one of the destination' do
+      with_modified_env(SHORT_LINKS_DOMAIN: 'shop.example.com') { open_link('/promo-2027', host: 'shop.example.com') }
+
+      expect_page(:gone, 'This link is no longer available')
+      expect(link.reload.clicks_count).to eq(0)
     end
 
     it 'speaks the language of the account of the link, or the one of the browser' do

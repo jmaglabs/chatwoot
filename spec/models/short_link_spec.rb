@@ -89,32 +89,28 @@ RSpec.describe ShortLink do
       create(:short_link, account: account, slug: 'promo')
       create(:short_link, account: account, slug: 'natal')
 
-      expect { account.destroy! }.to change(described_class, :count).by(-2)
+      expect { account.destroy! }
+        .to change(described_class, :count).by(-2).and have_enqueued_job(ShortLinks::ForgetClicksJob).with('account_id', account.id)
 
       expect(ShortLinkRetiredSlug.where(account_id: account.id).pluck(:slug)).to contain_exactly('promo', 'natal')
       expect(errors_of(build(:short_link, account: other_account, slug: 'promo'), :slug)).to eq([text(:slug_taken)])
     end
   end
 
+  # The rules of an address have their own tests, with ShortLinks::Destination.
   describe 'the destination' do
-    it 'gets https:// when no protocol was typed, and keeps the one that was' do
-      expect(create(:short_link, account: account, destination_url: ' shop.example.com/offer ').destination_url).to eq('https://shop.example.com/offer')
-      expect(create(:short_link, account: account, destination_url: 'http://shop.example.com/a?b=1#c').destination_url).to eq('http://shop.example.com/a?b=1#c')
+    it 'is kept as a browser sends it, with https:// when no protocol was typed' do
+      link = create(:short_link, account: account, destination_url: ' Shop.Example.com/promoção de verão?q=olá mundo&file=a%2Fb ')
+
+      expect(link.destination_url).to eq('https://shop.example.com/promo%C3%A7%C3%A3o%20de%20ver%C3%A3o?q=ol%C3%A1%20mundo&file=a%2Fb')
     end
 
-    it 'is kept as a browser sends it: accents and spaces encoded' do
-      link = create(:short_link, account: account, destination_url: 'https://Shop.Example.com/promoção de verão?q=olá mundo')
-
-      expect(link.destination_url).to eq('https://shop.example.com/promo%C3%A7%C3%A3o%20de%20ver%C3%A3o?q=ol%C3%A1%20mundo')
-    end
-
-    it 'is an address of the web, and nothing else' do
-      ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'ftp://files.example.com/a', 'file:///etc/passwd',
-       'mailto:someone@example.com', 'https://user:secret@shop.example.com', 'https://intranet/page', '//shop.example.com', 'https://',
-       "https://shop.example.com/a\nb", 'https://shop.example.com:port/', 'tel:+5511999990000'].each do |url|
+    it 'is an address of the web that every browser reads the same way, and nothing else' do
+      ['javascript:alert(1)', 'ftp://files.example.com/a', 'https://user:secret@shop.example.com', 'https://intranet/page',
+       'https://shop.example.com\\@evil.example/', "https://shop.example.com/a?b=\u0000c", 'https://[::1'].each do |url|
         expect(errors_of(build_link(destination_url: url), :destination_url)).to eq([text(:destination_invalid)]), url
       end
-      ['https://shop.example.com', 'http://203.0.113.10:8080/a', 'https://sub.shop.example.com/a/b?c=d&e=f#g'].each do |url|
+      ['https://shop.example.com', 'http://203.0.113.10:8080/a', 'sub.shop.example.com/a/b?c=d&e=f#g'].each do |url|
         expect(build_link(destination_url: url)).to be_valid, url
       end
     end
@@ -123,10 +119,18 @@ RSpec.describe ShortLink do
       expect(errors_of(build_link(destination_url: '  '), :destination_url)).to eq([text(:destination_blank)])
       expect(errors_of(build_link(destination_url: "https://shop.example.com/#{'a' * 2_100}"), :destination_url))
         .to eq([text(:destination_long, max: 2_048)])
+      expect(build_link(destination_url: "https://shop.example.com/#{'a' * 2_023}")).to be_valid
+    end
+
+    it 'has its size counted as it is kept' do
+      ["https://shop.example.com/#{'a' * 2_024}", "https://shop.example.com/#{'ã' * 400}", "shop.example.com/#{'ã' * 3_000}"].each do |url|
+        expect(errors_of(build_link(destination_url: url), :destination_url)).to eq([text(:destination_long, max: 2_048)]), url.first(40)
+      end
     end
 
     it 'cannot be the address of the links themselves' do
-      ['https://go.example.com/other', 'http://GO.example.com', 'go.example.com/x'].each do |url|
+      ['https://go.example.com/other', 'http://GO.example.com', 'go.example.com/x', 'https://go%2eexample.com/x', 'https://GO.example.com./x',
+       'https://ｇｏ.example.com/x', 'https://go.example.com:8443/x'].each do |url|
         expect(errors_of(build_link(destination_url: url), :destination_url)).to eq([text(:destination_own)]), url
       end
     end
@@ -137,6 +141,12 @@ RSpec.describe ShortLink do
       expect(create(:short_link, account: account, title: "  Summer \n sale  ").title).to eq('Summer sale')
       expect(create(:short_link, account: account, title: '   ').title).to be_nil
       expect(errors_of(build_link(title: 'a' * 121), :title)).to eq([text(:title_long, max: 120)])
+    end
+
+    it 'takes out of the name what is not text, which the database would not keep' do
+      expect(create(:short_link, account: account, title: "Summer\u0000\tsale\u0007").title).to eq('Summer sale')
+      expect(create(:short_link, account: account, title: "\u0000").title).to be_nil
+      expect(errors_of(build_link(title: "a\u0000" * 700), :title)).to eq([text(:title_long, max: 120)])
     end
 
     it 'is named by its name, or by its ending when it has none' do
@@ -153,6 +163,8 @@ RSpec.describe ShortLink do
       expect(link.tags).to eq('utm_source' => 'instagram', 'utm_medium' => 'redes-sociais', 'utm_campaign' => 'promocao-de-verao-2027',
                               'utm_content' => 'banner_1.a')
       expect(errors_of(build_link(utm_campaign: 'a' * 101), :utm_campaign)).to eq([text(:tag_long, max: 100)])
+      expect(errors_of(build_link(utm_campaign: "a\u0000" * 600), :utm_campaign)).to eq([text(:tag_long, max: 100)])
+      expect(create(:short_link, account: account, utm_campaign: "Ver\u00E3o\u0000 2027").utm_campaign).to eq('verao-2027')
     end
   end
 
@@ -172,6 +184,13 @@ RSpec.describe ShortLink do
         expect(errors_of(link, :expires_at)).to eq([text(:expires_invalid)]), value.inspect
         expect(link.expires_at).to be_nil
       end
+    end
+
+    it 'refuses a year that no calendar has' do
+      %w[99999-01-01T00:00:00Z 10000-01-01T00:00:00Z 0000-01-01T00:00:00Z -0001-01-01T00:00:00Z].each do |value|
+        expect(errors_of(build_link(expires_at: value), :expires_at)).to eq([text(:expires_invalid)]), value
+      end
+      expect(build_link(expires_at: '9999-12-31T23:59:59Z')).to be_valid
     end
 
     it 'needs to be ahead when it is set, and can stay behind after it passed' do
@@ -205,6 +224,18 @@ RSpec.describe ShortLink do
       expect(link.reload).to have_attributes(state: 'on', open?: false)
     end
 
+    it 'is either on or off, never something else' do
+      [nil, ''].each { |value| expect(errors_of(build_link(active: value), :active)).to eq([text(:active_invalid)]), value.inspect }
+      expect(build_link(active: 'false')).to have_attributes(active: false, valid?: true)
+    end
+
+    it 'does not open when the address of the links became the one of its destination' do
+      link
+
+      with_modified_env(SHORT_LINKS_DOMAIN: 'shop.example.com') { expect(link).to have_attributes(state: 'on', open?: false) }
+      expect(link).to have_attributes(open?: true)
+    end
+
     context 'with a link on, one off and one that expires' do
       let!(:on) { create(:short_link, account: account, title: 'Summer 100% sale', clicks_count: 5) }
       let!(:off) { create(:short_link, account: account, active: false, destination_url: 'https://shop.example.com/winter', clicks_count: 9) }
@@ -224,6 +255,7 @@ RSpec.describe ShortLink do
         expect(described_class.matching('WINTER')).to contain_exactly(off)
         expect(described_class.matching('old-')).to contain_exactly(expired)
         expect(described_class.matching('%')).to contain_exactly(on)
+        expect(described_class.matching("WIN\u0000TER ")).to contain_exactly(off)
         expect(described_class.most_clicked_first.to_a).to eq([off, on, expired])
         expect(described_class.recent_first.to_a).to eq([expired, off, on])
       end

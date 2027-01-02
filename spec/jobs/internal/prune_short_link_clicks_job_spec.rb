@@ -20,14 +20,22 @@ RSpec.describe Internal::PruneShortLinkClicksJob do
     expect(link.reload.clicks_count).to eq(3)
   end
 
-  it 'deletes a limited number of rows at a time' do
-    relation = ShortLinkClick.all
-    allow(ShortLinkClick).to receive(:where).and_return(relation)
-    allow(relation).to receive(:limit).and_call_original
+  it 'deletes in parts, and leaves for the next run what its time did not reach' do
+    stub_const('ShortLinkClick::FORGET_BATCH', 2)
+    5.times { click(401.days.ago) }
+    kept = click(1.hour.ago)
 
+    stub_const("#{described_class}::BUDGET", 0.seconds)
     described_class.perform_now
+    expect(ShortLinkClick.count).to eq(4)
 
-    expect(relation).to have_received(:limit).with(10_000)
+    stub_const("#{described_class}::BUDGET", 10.minutes)
+    described_class.perform_now
+    expect(ShortLinkClick.ids).to eq([kept.id])
+  end
+
+  it 'ends well before its next run' do
+    expect(described_class::BUDGET).to be <= 15.minutes
   end
 
   it 'runs every hour, in the queue of the scheduled jobs' do

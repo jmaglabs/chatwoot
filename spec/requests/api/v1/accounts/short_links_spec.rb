@@ -153,6 +153,12 @@ RSpec.describe 'Short links API', type: :request do
         { destination_url: 'https://shop.example.com', expires_at: 'tomorrow' } => [text(:expires_invalid), %w[expires_at]],
         { destination_url: 'https://shop.example.com', expires_at: '2020-01-01T00:00:00Z' } => [text(:expires_past), %w[expires_at]],
         { destination_url: 'https://shop.example.com', title: 'a' * 121 } => [text(:title_long, max: 120), %w[title]],
+        { destination_url: 'https://shop.example.com', active: nil } => [text(:active_invalid), %w[active]],
+        { destination_url: 'https://shop.example.com', expires_at: '99999-01-01T00:00:00Z' } => [text(:expires_invalid), %w[expires_at]],
+        { destination_url: "https://shop.example.com/a\u0000b" } => [text(:destination_invalid), %w[destination_url]],
+        { destination_url: 'https://shop.example.com\\@evil.example/' } => [text(:destination_invalid), %w[destination_url]],
+        { destination_url: "https://shop.example.com/#{'ã' * 400}" } => [text(:destination_long, max: 2_048), %w[destination_url]],
+        { destination_url: 'https://shop.example.com', slug: "pro\u0000mo" } => [text(:slug_invalid), %w[slug]],
         { destination_url: 'nothing', slug: '!', utm_source: 'a' * 101 } =>
           ["#{text(:tag_long, max: 100)} #{text(:destination_invalid)} #{text(:slug_invalid)}", %w[utm_source destination_url slug]]
       }.each do |params, (message, attributes)|
@@ -160,6 +166,14 @@ RSpec.describe 'Short links API', type: :request do
         expect(response.parsed_body).to eq('message' => message, 'attributes' => attributes), params.to_s
       end
       expect(ShortLink.count).to eq(1)
+    end
+
+    it 'keeps the destination as it was typed, and takes out of the name what is not text' do
+      api(:post, '', destination_url: 'https://shop.example.com/a%2Bb.pdf?file=a%2Fb&off=10%', title: "Summer\u0000 sale")
+
+      expect(response).to have_http_status(:created)
+      expect(payload).to include('destination_url' => 'https://shop.example.com/a%2Bb.pdf?file=a%2Fb&off=10%25', 'title' => 'Summer sale',
+                                 'target_url' => 'https://shop.example.com/a%2Bb.pdf?file=a%2Fb&off=10%25')
     end
 
     it 'takes only what the form has' do
@@ -224,18 +238,36 @@ RSpec.describe 'Short links API', type: :request do
         .to eq('message' => "#{text(:destination_invalid)} #{text(:expires_past)}", 'attributes' => %w[destination_url expires_at])
       expect(link.reload).to have_attributes(destination_url: 'https://shop.example.com/offer', expires_at: nil)
     end
+
+    it 'refuses a link that is neither on nor off, and keeps it as it was' do
+      expect(api(:patch, "/#{link.id}", active: nil)).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body).to eq('message' => text(:active_invalid), 'attributes' => %w[active])
+      expect(link.reload.active).to be(true)
+    end
   end
 
   describe 'deleting' do
-    it 'deletes the link with its clicks, and the ending stays taken for the other accounts' do
-      ShortLinkClick.create!(short_link_id: link.id, account_id: account.id, device: 'mobile', created_at: Time.current)
+    before { ShortLinkClick.create!(short_link_id: link.id, account_id: account.id, device: 'mobile', created_at: 1.hour.ago) }
 
-      expect(api(:delete, "/#{link.id}")).to have_http_status(:no_content)
+    it 'deletes the link at once, and the ending stays taken for the other accounts' do
+      expect { api(:delete, "/#{link.id}") }.to have_enqueued_job(ShortLinks::ForgetClicksJob).with('short_link_id', link.id)
 
+      expect(response).to have_http_status(:no_content)
       expect(ShortLink.where(id: link.id)).not_to exist
-      expect(ShortLinkClick.count).to eq(0)
       expect(ShortLinkRetiredSlug.pluck(:slug, :account_id)).to eq([['promo', account.id]])
       expect(api(:get, "/#{link.id}")).to have_http_status(:not_found)
+    end
+
+    it 'takes its clicks out of the report at once, and out of the table right after' do
+      expect(api(:get, '/report').parsed_body['payload']).to include('total' => 1)
+
+      api(:delete, "/#{link.id}")
+
+      expect(api(:get, '/report').parsed_body['payload']).to include('total' => 0, 'links' => [], 'sources' => [])
+      expect(ShortLinkClick.count).to eq(1)
+
+      perform_enqueued_jobs(only: ShortLinks::ForgetClicksJob)
+      expect(ShortLinkClick.count).to eq(0)
     end
   end
 
@@ -277,6 +309,16 @@ RSpec.describe 'Short links API', type: :request do
       end
     end
 
+    it 'answers whatever comes in the place of the page, the text and the filters' do
+      link
+      [{ page: { a: 1 } }, { page: %w[2] }, { page: "1\u0000" }, { page: '9' * 40 }, { q: { a: 1 } }, { q: %w[promo] }, { campaign: { a: 1 } },
+       { campaign: "a\u0000" }, { state: { a: 1 } }, { sort: %w[clicks] }, { sort: "clicks\u0000" }].each do |params|
+        expect(api(:get, '', **params)).to have_http_status(:ok), params.to_s
+      end
+      expect(api(:get, '', q: "pro\u0000mo").parsed_body['payload'].pluck('slug')).to eq(['promo'])
+      expect(api(:get, '', page: { a: 1 }).parsed_body['meta']).to include('current_page' => 1, 'count' => 1)
+    end
+
     it 'shows one link' do
       api(:get, "/#{link.id}")
 
@@ -300,6 +342,14 @@ RSpec.describe 'Short links API', type: :request do
       expect(payload['by_day'].size).to eq(7)
       expect(payload['devices']).to eq([{ 'device' => 'mobile', 'clicks' => 1 }, { 'device' => 'desktop', 'clicks' => 0 },
                                         { 'device' => 'tablet', 'clicks' => 0 }, { 'device' => 'other', 'clicks' => 0 }])
+    end
+
+    it 'answers whatever comes in the place of the period, the link, the campaign and the time zone' do
+      link
+      [{ days: { a: 1 } }, { days: %w[7] }, { days: '9' * 40 }, { short_link_id: { a: 1 } }, { short_link_id: "#{link.id}\u0000" },
+       { short_link_id: 'abc' }, { campaign: { a: 1 } }, { campaign: "a\u0000" }, { timezone: { a: 1 } }, { timezone: "UTC\u0000" }].each do |params|
+        expect(api(:get, '/report', **params)).to have_http_status(:ok), params.to_s
+      end
     end
   end
 

@@ -7,7 +7,7 @@ class ShortLink < ApplicationRecord
   logs_activity name: :label, ignore: %i[clicks_count last_clicked_at]
 
   MAX_PER_ACCOUNT = 5_000
-  MAX_URL = 2_048
+  MAX_URL = ShortLinks::Destination::MAX_SIZE
   MAX_TITLE = 120
   MAX_TAG = 100
   # Random endings: no vowels, so they spell no word, and no character that looks like another.
@@ -25,13 +25,13 @@ class ShortLink < ApplicationRecord
 
   belongs_to :account
   belongs_to :created_by, class_name: 'User', optional: true
-  has_many :clicks, class_name: 'ShortLinkClick', dependent: :delete_all
 
   before_validation :tidy
   before_validation :set_slug, on: :create
 
   validates :title, length: { maximum: MAX_TITLE, message: ->(*) { error_text(:title_long, max: MAX_TITLE) } }
   TAGS.each { |tag| validates tag, length: { maximum: MAX_TAG, message: ->(*) { error_text(:tag_long, max: MAX_TAG) } } }
+  validates :active, inclusion: { in: [true, false], message: ->(*) { error_text(:active_invalid) } }
   validate :destination_opens
   validate :slug_free, on: :create
   validate :slug_kept, on: :update
@@ -41,6 +41,7 @@ class ShortLink < ApplicationRecord
 
   after_create :take_slug_back
   after_destroy :retire_slug
+  after_destroy_commit :forget_clicks
 
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
   scope :most_clicked_first, -> { order(clicks_count: :desc, id: :desc) }
@@ -53,7 +54,7 @@ class ShortLink < ApplicationRecord
     end
   }
   scope :matching, lambda { |text|
-    like = "%#{sanitize_sql_like(text.to_s.strip)}%"
+    like = "%#{sanitize_sql_like(text.to_s.delete("\0").strip)}%"
     where('slug ILIKE :like OR title ILIKE :like OR destination_url ILIKE :like', like: like)
   }
 
@@ -73,17 +74,6 @@ class ShortLink < ApplicationRecord
         return slug unless exists?(slug: slug) || ShortLinkRetiredSlug.exists?(slug: slug)
       end
       raise ActiveRecord::RecordNotUnique, 'No free ending for a short link'
-    end
-
-    # The address as a browser sends it: with https:// when none was typed, accents and spaces encoded.
-    def clean_url(text)
-      text = text.to_s.strip
-      return text if text.empty? || text.match?(/[[:cntrl:]]/)
-
-      text = "https://#{text}" unless text.match?(%r{\A[a-z][a-z0-9+.-]*://}i)
-      Addressable::URI.parse(text).normalize.to_s
-    rescue Addressable::URI::InvalidURIError
-      text
     end
 
     # A tag as the analytics tools read best: small letters, no accents, no spaces.
@@ -128,7 +118,7 @@ class ShortLink < ApplicationRecord
 
   # Opens for who has the address: on, not expired, and the account still in use.
   def open?
-    state == 'on' && account.active?
+    state == 'on' && account.active? && !to_own_address?
   end
 
   def tags
@@ -159,7 +149,17 @@ class ShortLink < ApplicationRecord
     return value if value.nil? || value.acts_like?(:time)
     return nil if value.is_a?(String) && value.strip.empty?
 
-    Time.zone.iso8601(value.is_a?(String) ? value.strip : nil)
+    time = Time.zone.iso8601(value.is_a?(String) ? value.strip : nil)
+    raise ArgumentError, 'year out of range' unless time.year.between?(1, 9_999)
+
+    time
+  end
+
+  # A link never opens the address of the links itself, which can change after the link was saved.
+  def to_own_address?
+    ShortLinks.host?(URI.parse(destination_url).host)
+  rescue URI::InvalidURIError
+    true
   end
 
   # The click ids of an opening worth passing on: the known names, with a plain value.
@@ -168,9 +168,14 @@ class ShortLink < ApplicationRecord
   end
 
   def tidy
-    self.title = title.to_s.squish.presence
-    self.destination_url = self.class.clean_url(destination_url)
-    TAGS.each { |tag| self[tag] = self.class.tag_value(self[tag]) }
+    self.title = title.to_s.gsub(/[[:cntrl:]]+/, ' ').squish.presence unless far_over?(title, MAX_TITLE)
+    self.destination_url = ShortLinks::Destination.clean(destination_url)
+    TAGS.each { |tag| self[tag] = self.class.tag_value(self[tag]) unless far_over?(self[tag], MAX_TAG) }
+  end
+
+  # A text far beyond its limit stays as it came: it is refused, and no work is spent on it.
+  def far_over?(text, max)
+    text.to_s.length > max * 10
   end
 
   def set_slug
@@ -183,18 +188,10 @@ class ShortLink < ApplicationRecord
     return errors.add(:destination_url, error(:destination_blank)) if destination_url.blank?
     return errors.add(:destination_url, error(:destination_long, max: MAX_URL)) if destination_url.length > MAX_URL
 
-    uri = destination_uri
+    uri = ShortLinks::Destination.uri(destination_url)
     return errors.add(:destination_url, error(:destination_invalid)) if uri.nil?
 
     errors.add(:destination_url, error(:destination_own)) if ShortLinks.host?(uri.host)
-  end
-
-  # http or https, a host with a dot (or an IP address), no user and password.
-  def destination_uri
-    uri = URI.parse(destination_url)
-    uri if uri.is_a?(URI::HTTP) && uri.userinfo.nil? && uri.host.to_s.match?(/[.:]/) && !destination_url.match?(/[[:cntrl:][:space:]]/)
-  rescue URI::InvalidURIError
-    nil
   end
 
   def slug_free
@@ -230,5 +227,10 @@ class ShortLink < ApplicationRecord
 
   def retire_slug
     ShortLinkRetiredSlug.insert({ slug: slug, account_id: account_id }) # rubocop:disable Rails/SkipsModelValidations
+  end
+
+  # The openings leave after the link, in parts: there can be millions of them.
+  def forget_clicks
+    ShortLinks::ForgetClicksJob.perform_later('short_link_id', id)
   end
 end

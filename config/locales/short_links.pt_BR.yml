@@ -13,6 +13,7 @@ pt_BR:
       slug_fixed: 'O final de um link não pode ser alterado. Crie outro link.'
       expires_invalid: 'Informe uma data e hora válidas para a validade.'
       expires_past: 'A validade precisa ser uma data futura.'
+      active_invalid: 'O link precisa estar ativo ou desativado.'
       too_many: 'Esta conta chegou ao limite de %{max} links curtos. Apague os que não usa mais.'
     pages:
       not_found:

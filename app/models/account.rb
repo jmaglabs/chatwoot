@@ -148,6 +148,8 @@ class Account < ApplicationRecord
   after_update :resume_delayed_automations, if: -> { saved_change_to_feature_delayed_automations? && feature_delayed_automations? }
   # Before the links go with the account: their endings never open the page of another one.
   before_destroy(prepend: true) { ShortLink.retire_all(id) }
+  # The openings of those links leave after the account, in parts.
+  after_destroy_commit { ShortLinks::ForgetClicksJob.perform_later('account_id', id) }
   after_destroy :remove_account_sequences
 
   def agents
