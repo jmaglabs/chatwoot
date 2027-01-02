@@ -136,6 +136,8 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   def reauthorize_and_update_channel(channel_attributes)
     @inbox.channel.update!(permitted_params(channel_attributes)[:channel])
     @inbox.channel.reauthorized! if @inbox.channel.respond_to?(:reauthorized!)
+    # The settings were just checked against the mail server: a fetch that is waiting after failed attempts tries again now.
+    Webmail::SyncStatus.retry_now(@inbox) if @inbox.email?
   end
 
   def update_channel_feature_flags

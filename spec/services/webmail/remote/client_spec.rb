@@ -6,11 +6,17 @@ RSpec.describe Webmail::Remote::Client, :webmail do
 
   before { imap.add_folder('INBOX') }
 
-  it 'signs in with the provider token and always leaves' do
+  after { Redis::Alfred.delete(format(Imap::ConnectionLimit::KEY, inbox_id: inbox.id)) }
+
+  def refusal(text)
+    Net::IMAP::NoResponseError.new(Net::IMAP::TaggedResponse.new('A1', 'NO', Net::IMAP::ResponseText.new(nil, text), ''))
+  end
+
+  it 'signs in with the provider token and always ends the session' do
     expect(described_class.open(inbox, &:folders).size).to eq(1)
 
     token = inbox.channel.provider_config['access_token']
-    expect(imap.commands).to eq([[:authenticate, 'XOAUTH2', 'email@example.com', token], [:list], [:disconnect]])
+    expect(imap.commands).to eq([[:authenticate, 'XOAUTH2', 'email@example.com', token], [:list], [:logout], [:disconnect]])
   end
 
   it 'signs in with the password on a common IMAP server' do
@@ -38,7 +44,47 @@ RSpec.describe Webmail::Remote::Client, :webmail do
     answers.each do |key, errors|
       errors.each { |error| expect(remote_error_key { described_class.open(inbox) { raise error } }).to eq(key) }
     end
+    expect(imap.count(:logout)).to eq(5)
     expect(imap.count(:disconnect)).to eq(5)
+  end
+
+  it 'tells a sign in the mail server refused from a login that expired, and closes the session' do
+    allow(imap).to receive(:authenticate).and_raise(refusal('AUTHENTICATE failed.'))
+
+    expect(remote_error_key { described_class.open(inbox, &:folders) }).to eq(:remote_login_refused)
+    expect(imap.count(:disconnect)).to eq(1)
+  end
+
+  it 'reads an inbox only a few times at once' do
+    stub_const('Webmail::Remote::Client::SLOT_WAIT', 0)
+    limit = Imap::ConnectionLimit.new(inbox)
+    sessions = Array.new(4) { limit.take_for_webmail(20) }
+
+    expect(remote_error_key { described_class.open(inbox, &:folders) }).to eq(:remote_busy)
+    expect(imap.commands).to be_empty
+
+    limit.release(sessions.first)
+    expect(described_class.open(inbox, &:folders).size).to eq(1)
+  end
+
+  it 'waits a moment for a session of the inbox to be free' do
+    stub_const('Webmail::Remote::Client::SLOT_RETRY', 0.01)
+    limit = Imap::ConnectionLimit.new(inbox)
+    sessions = Array.new(4) { limit.take_for_webmail(20) }
+    allow(limit).to receive(:take_for_webmail).and_wrap_original do |take, seconds|
+      limit.release(sessions.pop)
+      take.call(seconds)
+    end
+    allow(Imap::ConnectionLimit).to receive(:new).and_return(limit)
+
+    expect(described_class.open(inbox, &:folders).size).to eq(1)
+  end
+
+  it 'frees its session of the inbox however it ends' do
+    4.times { remote_error_key { described_class.open(inbox) { raise SocketError } } }
+    4.times { described_class.open(inbox, &:folders) }
+
+    expect(Array.new(4) { Imap::ConnectionLimit.new(inbox).take_for_webmail(20) }).to all(be_present)
   end
 
   it 'does not try to sign in when the account waits for a new authorization' do

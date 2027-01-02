@@ -12,6 +12,12 @@ shared_examples_for 'reauthorizable' do
     expect(obj.authorization_error_count).to eq 1
   end
 
+  it 'forgets the authorization errors counted before the service accepted it again' do
+    obj.authorization_error!
+
+    expect { obj.clear_authorization_errors }.to change(obj, :authorization_error_count).from(1).to(0)
+  end
+
   it 'prompts reauthorization when error threshold is passed' do
     expect(obj.reauthorization_required?).to be false
 

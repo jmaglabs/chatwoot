@@ -309,3 +309,58 @@ describe('Conexões: ads of the Instagram login', () => {
     expect(MetaCapiAPI.getSettings).not.toHaveBeenCalled();
   });
 });
+
+describe('Conexões: email fetch that keeps failing', () => {
+  const failing = wrapper =>
+    wrapper.findAll('[data-test-id="email-sync-failing"]');
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    isAdmin.value = true;
+    inboxes.value = [
+      { id: 1, name: 'Contato', channel_type: 'Channel::Email' },
+      {
+        id: 2,
+        name: 'Vendas',
+        channel_type: 'Channel::Email',
+        imap_sync_error: 'server',
+      },
+    ];
+  });
+
+  it('warns in the row and sends to the settings of that inbox', async () => {
+    const wrapper = await mountPage();
+
+    expect(failing(wrapper)).toHaveLength(1);
+    expect(failing(wrapper)[0].text()).toBe(
+      'Os e-mails novos não estão chegando. Abra para ver o motivo.'
+    );
+    expect(
+      wrapper
+        .findAllComponents(RouterLinkStub)
+        .find(link => link.attributes('data-test-id') === 'email-sync-failing')
+        .props('to')
+    ).toEqual({ name: 'settings_inbox_show', params: { inboxId: 2 } });
+  });
+
+  it('warns about a new sign in only while the inbox waits for it', async () => {
+    inboxes.value = [
+      {
+        id: 3,
+        name: 'Suporte',
+        channel_type: 'Channel::Email',
+        imap_sync_error: 'reauthorization',
+        reauthorization_required: true,
+      },
+      {
+        id: 4,
+        name: 'Financeiro',
+        channel_type: 'Channel::Email',
+        imap_sync_error: 'reauthorization',
+        reauthorization_required: false,
+      },
+    ];
+
+    expect(failing(await mountPage())).toHaveLength(1);
+  });
+});

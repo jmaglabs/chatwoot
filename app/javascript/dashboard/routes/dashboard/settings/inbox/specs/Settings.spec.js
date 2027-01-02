@@ -55,6 +55,34 @@ describe('Inbox Settings', () => {
     ).toBe(false);
   });
 
+  it('explains an email fetch that keeps failing, with what to do', () => {
+    const context = inbox => {
+      const ctx = {
+        $t: (key, values) => (values ? `${key}:${values.reason}` : key),
+        inbox,
+      };
+      ctx.emailSyncProblem = Settings.computed.emailSyncProblem.call(ctx);
+      return ctx;
+    };
+
+    const failing = context({ imap_sync_error: 'server' });
+    expect(failing.emailSyncProblem).toBe('server');
+    expect(Settings.computed.emailSyncWarning.call(failing)).toBe(
+      'INBOX_MGMT.EMAIL_SYNC.FAILING:WEBMAIL.SYNC.REASONS.SERVER'
+    );
+
+    const working = context({ imap_sync_error: null });
+    expect(working.emailSyncProblem).toBe('');
+    expect(Settings.computed.emailSyncWarning.call(working)).toBe('');
+
+    // A channel that waits for a new sign in has its own banner.
+    const waiting = context({
+      imap_sync_error: 'reauthorization',
+      reauthorization_required: true,
+    });
+    expect(waiting.emailSyncProblem).toBe('');
+  });
+
   it('warns on an inbox whose channel resource was turned off', () => {
     const context = features => {
       const ctx = {

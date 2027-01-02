@@ -34,8 +34,10 @@ module Api::V1::InboxesHelper
     check_smtp_connection(channel_data, smtp)
   end
 
+  # The connection is kept before the sign in, so that it is closed when the server refuses it.
   def check_imap_connection(channel_data, authentication)
-    imap = open_imap_connection(channel_data, authentication)
+    imap = build_imap_connection(channel_data)
+    Imap::Authentication.authenticate!(imap, authentication, channel_data[:imap_login], channel_data[:imap_password])
   rescue StandardError => e
     raise StandardError, imap_error_message(e, channel_data)
   ensure
@@ -54,12 +56,6 @@ module Api::V1::InboxesHelper
     when OpenSSL::SSL::SSLError then I18n.t('errors.inboxes.imap.ssl_error')
     else I18n.t('errors.inboxes.imap.connection_error')
     end
-  end
-
-  def open_imap_connection(channel_data, authentication)
-    imap = build_imap_connection(channel_data)
-    Imap::Authentication.authenticate!(imap, authentication, channel_data[:imap_login], channel_data[:imap_password])
-    imap
   end
 
   def build_imap_connection(channel_data)

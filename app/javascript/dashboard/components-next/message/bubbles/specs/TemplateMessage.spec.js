@@ -157,6 +157,53 @@ describe('Template message bubble', () => {
     }
   );
 
+  describe('when the copy asks the media of the title to wait', () => {
+    const address = 'https://arquivos.example.com/arquivo';
+    const mountWaiting = (type, url = address) =>
+      mountBubble({ name: 'modelo', header: { type, url, load: 'click' } });
+
+    it.each([
+      ['image', 'img', 'Mostrar imagem'],
+      ['video', 'video', 'Mostrar vídeo'],
+    ])('loads the %s only after a click', async (type, tag, label) => {
+      const wrapper = mountWaiting(type);
+      expect(wrapper.find('[src]').exists()).toBe(false);
+      expect(
+        wrapper.find('[data-template-download]').attributes()
+      ).toMatchObject({
+        href: address,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      });
+      const button = wrapper.find('[data-template-show]');
+      expect(button.text()).toBe(label);
+
+      await button.trigger('click');
+      expect(wrapper.find(tag).attributes('src')).toBe(address);
+      expect(wrapper.find('[data-template-show]').exists()).toBe(false);
+
+      await wrapper.find(tag).trigger('error');
+      expect(wrapper.find('[data-template-file]').exists()).toBe(true);
+      expect(wrapper.find('[data-template-show]').exists()).toBe(false);
+    });
+
+    it('keeps the document as a card with its link, which loads nothing', () => {
+      const wrapper = mountWaiting('document');
+      expect(wrapper.find('[data-template-download]').attributes('href')).toBe(
+        address
+      );
+      expect(wrapper.find('[data-template-show]').exists()).toBe(false);
+      expect(wrapper.find('[src]').exists()).toBe(false);
+    });
+
+    it('offers nothing to load when the address is not http or https', () => {
+      const wrapper = mountWaiting('image', 'ftp://arquivos.example.com/a.jpg');
+      expect(wrapper.find('[data-template-file]').exists()).toBe(true);
+      expect(wrapper.find('[data-template-show]').exists()).toBe(false);
+      expect(wrapper.find('a, [src]').exists()).toBe(false);
+    });
+  });
+
   it('shows the location with a map link', () => {
     const wrapper = mountBubble({
       name: 'modelo',
