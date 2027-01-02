@@ -2,6 +2,9 @@
 import { computed } from 'vue';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { useMapGetter } from 'dashboard/composables/store';
+import { useCurrentSystem } from 'dashboard/composables/useSystems';
+import { frontendURL } from 'dashboard/helper/URLHelper';
+import { systemHomePath } from 'dashboard/helper/systems';
 import { useI18n } from 'vue-i18n';
 import ButtonNext from 'next/button/Button.vue';
 import Icon from 'next/icon/Icon.vue';
@@ -40,9 +43,14 @@ const sortedCurrentUserAccounts = computed(() => {
   );
 });
 
+const { currentSystem } = useCurrentSystem();
+
+// The other account opens in the system the person is in. When that one is
+// not open to them there, the router takes them to the one that is.
 const onChangeAccount = newId => {
-  const accountUrl = `/app/accounts/${newId}/dashboard`;
-  window.location.href = accountUrl;
+  window.location.href = frontendURL(
+    systemHomePath(currentSystem.value, newId)
+  );
 };
 
 const emitNewAccount = () => {

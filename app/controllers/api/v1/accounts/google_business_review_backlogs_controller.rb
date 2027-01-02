@@ -6,6 +6,7 @@
 #        most `count` reviews, the number the person confirmed. Publishes nothing
 # DELETE .../google_business_reviews/backlog -> stops
 class Api::V1::Accounts::GoogleBusinessReviewBacklogsController < Api::V1::Accounts::BaseController
+  account_system :social
   before_action :check_admin_authorization?
 
   def show

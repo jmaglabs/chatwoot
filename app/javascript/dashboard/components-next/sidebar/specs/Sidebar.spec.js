@@ -7,12 +7,16 @@ import { useUISettings } from 'dashboard/composables/useUISettings';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import { NAV_HUBS, hubRouteNames } from 'dashboard/helper/navigationHubs';
 import { tabRouteNames } from 'dashboard/helper/screenTabs';
+import CrmAlertsWatcher from 'dashboard/routes/dashboard/crm/alerts/CrmAlertsWatcher.vue';
+import GoogleReviewsWatcher from 'dashboard/routes/dashboard/googleBusiness/GoogleReviewsWatcher.vue';
 import Sidebar from '../Sidebar.vue';
 import SidebarAreaPanel from '../SidebarAreaPanel.vue';
 import SidebarAreaRail from '../SidebarAreaRail.vue';
 import SidebarMobileAreas from '../SidebarMobileAreas.vue';
 import SidebarOrganizer from '../SidebarOrganizer.vue';
 import SidebarProfileMenu from '../SidebarProfileMenu.vue';
+import SidebarSearchRow from '../SidebarSearchRow.vue';
+import SidebarSystemSwitcher from '../SidebarSystemSwitcher.vue';
 
 vi.mock('dashboard/composables/usePolicy');
 vi.mock('dashboard/composables/useUISettings');
@@ -141,6 +145,12 @@ const FLAGS = {
   settings_integrations_webhook: 'api_and_webhooks',
 };
 
+// The screens of the Social media system say so on the route, as the real
+// ones do (useSocialAccess, googleBusiness.routes).
+const isSocialScreen = name =>
+  /^(social_|instagram_comment|google_business_)/.test(name);
+const systemOf = name => (isSocialScreen(name) ? { system: 'social' } : {});
+
 const page = { template: '<div />' };
 const buildRouter = () =>
   createRouter({
@@ -173,7 +183,7 @@ const buildRouter = () =>
       ...Object.entries(ROUTES).map(([name, permissions]) => ({
         path: `/app/accounts/:accountId/${name}`,
         name,
-        meta: { permissions, featureFlag: FLAGS[name] },
+        meta: { permissions, featureFlag: FLAGS[name], ...systemOf(name) },
         component: page,
       })),
     ],
@@ -181,6 +191,7 @@ const buildRouter = () =>
 
 const buildStore = ({
   role,
+  systems,
   inboxes,
   allUnread,
   activeCount,
@@ -191,6 +202,8 @@ const buildStore = ({
     getters: {
       getCurrentAccountId: () => 1,
       getCurrentUserID: () => 2,
+      // The systems an administrator opened to the person in this account.
+      getCurrentUser: () => ({ id: 2, accounts: [{ id: 1, systems }] }),
       getCurrentRole: () => role,
       'accounts/isFeatureEnabledonAccount': () => () => false,
       'accounts/isRTL': () => false,
@@ -222,6 +235,7 @@ const buildStore = ({
 let updateUISettings;
 const mountSidebar = async ({
   role = 'administrator',
+  systems = ['chat', 'social'],
   folded = [],
   layout,
   offFlags = [],
@@ -259,6 +273,7 @@ const mountSidebar = async ({
   await router.isReady();
   const store = buildStore({
     role,
+    systems,
     inboxes,
     allUnread,
     activeCount,
@@ -293,7 +308,42 @@ const routesOf = entry => [
   ...(entry.children || []).flatMap(routesOf),
 ];
 
-beforeEach(() => localStorage.clear());
+// A system without areas (Social media) has its screens on the rail itself.
+const SOCIAL_HOME = '/app/accounts/1/hub/social';
+const entriesOf = wrapper => railOf(wrapper).props('entries');
+const entryKeys = wrapper => entriesOf(wrapper).map(({ key }) => key);
+const entryKeyed = (wrapper, key) =>
+  entriesOf(wrapper).find(entry => entry.key === key);
+const litKeys = wrapper =>
+  entriesOf(wrapper)
+    .filter(({ isActive }) => isActive)
+    .map(({ key }) => key);
+// Opens a screen by the name of its route. The ones the menu has no link to
+// (forms, details) are added the way the real routes declare them.
+const openScreen = async (wrapper, name) => {
+  const router = wrapper.vm.$router;
+  if (!router.hasRoute(name)) {
+    router.addRoute({
+      path: `/app/accounts/:accountId/${name}`,
+      name,
+      meta: systemOf(name),
+      component: page,
+    });
+  }
+  await router.push({ name, params: { accountId: 1 } });
+};
+// The entries of the rail lit on each screen, one after the other.
+const litOnEach = (wrapper, screens) =>
+  screens.reduce(async (previous, name) => {
+    const found = await previous;
+    await openScreen(wrapper, name);
+    return [...found, [name, litKeys(wrapper)]];
+  }, Promise.resolve([]));
+
+beforeEach(() => {
+  localStorage.clear();
+  sessionStorage.clear();
+});
 
 describe('Sidebar areas', () => {
   it('splits the daily screens by area, in order', async () => {
@@ -348,7 +398,7 @@ describe('Sidebar areas', () => {
       ],
     });
     const areas = areasOf(wrapper);
-    expect(areas).toHaveLength(6);
+    expect(areas).toHaveLength(5);
     areas.forEach(({ items }) => {
       expect(items.length).toBeLessThanOrEqual(6);
       expect(items.at(-1).isSeeAll).toBe(true);
@@ -359,43 +409,39 @@ describe('Sidebar areas', () => {
     const areas = areasOf(await mountSidebar({ googleReviews: true }));
     expect(areas.map(({ label }) => label)).toEqual([
       'NAV_HUB.SIDEBAR.SERVICE',
-      'NAV_HUB.SIDEBAR.SOCIAL',
       'NAV_HUB.SIDEBAR.CRM',
       'NAV_HUB.SIDEBAR.MARKETING',
       'NAV_HUB.SIDEBAR.AI',
       'NAV_HUB.SIDEBAR.ANALYSIS',
     ]);
-    expect(new Set(areas.map(({ icon }) => icon)).size).toBe(6);
+    expect(new Set(areas.map(({ icon }) => icon)).size).toBe(5);
   });
 
-  it('has Google Business only when the account uses a profile, with the ones to answer', async () => {
-    const wrapper = await mountSidebar({ role: 'agent', googleReviews: true });
-    expect(areaNames(wrapper).slice(0, 2)).toEqual(['service', 'social']);
-    expect(itemsOf(wrapper, 'social')).toEqual([
-      'Google Reviews',
-      'See all social',
-    ]);
-    const google = entryNamed(wrapper, 'Google Reviews');
-    expect(google.to).toMatchObject({ name: 'google_business_reviews' });
-    expect(google.getterKeys).toEqual({
-      count: 'googleBusinessReviews/getAwaitingCount',
+  // They are another system, with a menu of its own (see below).
+  it('has no area nor item for the social networks and Google Business', async () => {
+    const wrapper = await mountSidebar({
+      googleReviews: true,
+      inboxes: [
+        { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
+        { id: 5, channel_type: 'Channel::FacebookPage', reads_comments: true },
+      ],
     });
-    const without = await mountSidebar();
-    expect(areaNames(without)).not.toContain('social');
-  });
-
-  it('keeps the five Google Business pages in one item, as tabs', async () => {
-    const wrapper = await mountSidebar({ googleReviews: true });
-    expect(entryNamed(wrapper, 'Google Reviews').activeOn).toEqual(
-      expect.arrayContaining([
-        'google_business_reviews',
-        'google_business_posts',
-        'google_business_posts_new',
-        'google_business_numbers',
-        'google_business_details',
-        'google_business_photos',
-      ])
+    expect(areaNames(wrapper)).toEqual([
+      'service',
+      'crm',
+      'marketing',
+      'ai',
+      'analysis',
+    ]);
+    expect(entriesOf(wrapper)).toEqual([]);
+    ['Social Posts', 'Instagram Comments', 'Google Reviews'].forEach(name =>
+      expect(entryNamed(wrapper, name)).toBeUndefined()
     );
+    expect(
+      areasOf(wrapper)
+        .flatMap(({ items }) => items.flatMap(routesOf))
+        .filter(name => name && isSocialScreen(name))
+    ).toEqual([]);
   });
 
   it('has no Atendimento item: it is part of Precisa de você', async () => {
@@ -641,100 +687,6 @@ describe('Sidebar areas', () => {
     });
   });
 
-  describe('social networks', () => {
-    const INSTAGRAM = {
-      id: 4,
-      channel_type: 'Channel::Instagram',
-      reads_comments: true,
-    };
-    const FACEBOOK = {
-      id: 5,
-      channel_type: 'Channel::FacebookPage',
-      reads_comments: true,
-    };
-
-    it.each([
-      ['only Instagram', [INSTAGRAM]],
-      ['only Facebook', [FACEBOOK]],
-      ['both', [INSTAGRAM, FACEBOOK]],
-    ])('has its own area below the service with %s', async (_, inboxes) => {
-      const wrapper = await mountSidebar({ inboxes });
-      expect(areaNames(wrapper).slice(0, 3)).toEqual([
-        'service',
-        'social',
-        'crm',
-      ]);
-      expect(itemsOf(wrapper, 'social')).toEqual([
-        'Social Posts',
-        'Instagram Comments',
-        'See all social',
-      ]);
-      expect(itemsOf(wrapper, 'service')).not.toContain('Instagram Comments');
-      expect(entryNamed(wrapper, 'See all social').to).toMatchObject({
-        name: 'nav_hub',
-        params: { hub: 'social' },
-      });
-    });
-
-    it('gives an agent only the comments', async () => {
-      const wrapper = await mountSidebar({
-        role: 'agent',
-        inboxes: [INSTAGRAM],
-      });
-      expect(itemsOf(wrapper, 'social')).toEqual([
-        'Instagram Comments',
-        'See all social',
-      ]);
-    });
-
-    it('keeps stories, library and automations as tabs of an item', async () => {
-      const wrapper = await mountSidebar({ inboxes: [INSTAGRAM] });
-      expect(entryNamed(wrapper, 'Social Posts')).toMatchObject({
-        to: { name: 'social_posts' },
-        activeOn: expect.arrayContaining(['social_stories', 'social_library']),
-      });
-      expect(entryNamed(wrapper, 'Instagram Comments')).toMatchObject({
-        to: { name: 'instagram_comments' },
-        activeOn: [
-          'instagram_comments',
-          'instagram_comment_automations',
-          'instagram_comment_automations_new',
-          'instagram_comment_automations_edit',
-          'instagram_comment_automations_history',
-        ],
-      });
-    });
-
-    it.each([
-      ['no inbox', {}],
-      [
-        'an inbox that does not read comments',
-        { inboxes: [{ ...INSTAGRAM, reads_comments: false }] },
-      ],
-      [
-        'the Instagram resource off',
-        { inboxes: [INSTAGRAM], offFlags: ['channel_instagram'] },
-      ],
-      [
-        'the Facebook resource off',
-        { inboxes: [FACEBOOK], offFlags: ['channel_facebook'] },
-      ],
-      ['no permission', { inboxes: [INSTAGRAM], role: 'custom_role' }],
-    ])('hides the whole area with %s', async (_, options) => {
-      const wrapper = await mountSidebar(options);
-      expect(areaNames(wrapper)).not.toContain('social');
-      expect(entryNamed(wrapper, 'Instagram Comments')).toBeUndefined();
-    });
-
-    it('keeps Facebook while only the Instagram resource is off', async () => {
-      const wrapper = await mountSidebar({
-        inboxes: [FACEBOOK],
-        offFlags: ['channel_instagram'],
-      });
-      expect(itemsOf(wrapper, 'social')).toContain('Instagram Comments');
-    });
-  });
-
   it('opens the Equipe de IA on the agents for who only manages them', async () => {
     const admin = await mountSidebar();
     expect(entryNamed(admin, 'CRM AI Team').to).toMatchObject({
@@ -800,6 +752,8 @@ describe('Sidebar areas', () => {
       .forEach(name => expect(seeAll.activeOn).not.toContain(name));
   });
 
+  // Opens every screen of the hubs, one after the other: it needs more time
+  // than the default on a slow machine.
   it('lights exactly one place on every screen of the hubs', async () => {
     const wrapper = await mountSidebar({
       googleReviews: true,
@@ -813,7 +767,12 @@ describe('Sidebar areas', () => {
     routes
       .filter(name => !router.hasRoute(name))
       .forEach(name =>
-        router.addRoute({ path: `/open/${name}`, name, component: page })
+        router.addRoute({
+          path: `/app/accounts/:accountId/open/${name}`,
+          name,
+          meta: systemOf(name),
+          component: page,
+        })
       );
     const areas = areasOf(wrapper);
     const lit = await routes.reduce(async (previous, name) => {
@@ -826,6 +785,8 @@ describe('Sidebar areas', () => {
           .filter(item => routesOf(item).includes(name))
           .map(item => [area, item.name])
       );
+      // In a system without areas the screens light on the rail itself.
+      litKeys(wrapper).forEach(key => places.push([undefined, key]));
       if (rail.settings.isActive) places.push([undefined, 'Settings']);
       return [
         ...found,
@@ -837,7 +798,13 @@ describe('Sidebar areas', () => {
     expect(
       lit.filter(({ places, activeArea }) => places[0][0] !== activeArea)
     ).toEqual([]);
-  });
+    // The screens of the social networks light the menu of their system.
+    const social = lit.filter(({ name }) => isSocialScreen(name));
+    expect(social.length).toBeGreaterThan(0);
+    expect(social.filter(({ places }) => places[0][0] !== undefined)).toEqual(
+      []
+    );
+  }, 20000);
 
   it('splits funnels and leads', async () => {
     const wrapper = await mountSidebar();
@@ -914,6 +881,302 @@ describe('Sidebar areas', () => {
       areaNamed(wrapper, 'ai').items
     );
     expect(updateUISettings).not.toHaveBeenCalled();
+  });
+});
+
+// The social networks and Google Business are another system (helper/systems):
+// no areas, its few screens on the rail, with the hub of the group as home.
+describe('Sidebar of the Social media system', () => {
+  const INSTAGRAM = {
+    id: 4,
+    channel_type: 'Channel::Instagram',
+    reads_comments: true,
+  };
+  const FACEBOOK = {
+    id: 5,
+    channel_type: 'Channel::FacebookPage',
+    reads_comments: true,
+  };
+  const mountSocial = options =>
+    mountSidebar({ path: SOCIAL_HOME, ...options });
+
+  it('shows no area nor anything of the Chat, only its home, with nothing connected', async () => {
+    const wrapper = await mountSocial();
+    const rail = railOf(wrapper).props();
+
+    expect(rail.areas).toEqual([]);
+    expect(rail.overview).toBeNull();
+    expect(rail.needsYou).toBeNull();
+    expect(rail.entries).toEqual([
+      {
+        key: 'social-home',
+        label: 'ACCOUNT_SYSTEMS.SOCIAL_HOME.LABEL',
+        icon: 'i-lucide-house',
+        to: expect.objectContaining({
+          name: 'nav_hub',
+          params: { accountId: 1, hub: 'social' },
+        }),
+        count: 0,
+        isActive: true,
+      },
+    ]);
+    expect(wrapper.findComponent(SidebarAreaPanel).exists()).toBe(false);
+  });
+
+  it.each([
+    ['only Instagram', [INSTAGRAM]],
+    ['only Facebook', [FACEBOOK]],
+    ['both', [INSTAGRAM, FACEBOOK]],
+  ])('puts posts and comments below the home with %s', async (_, inboxes) => {
+    const wrapper = await mountSocial({ inboxes });
+    expect(entryKeys(wrapper)).toEqual([
+      'social-home',
+      'social-posts',
+      'instagram-comments',
+    ]);
+    expect(entryKeyed(wrapper, 'social-posts')).toMatchObject({
+      label: 'SOCIAL_MEDIA.POSTS.TITLE',
+      to: { name: 'social_posts' },
+    });
+    expect(entryKeyed(wrapper, 'instagram-comments')).toMatchObject({
+      label: 'INSTAGRAM_COMMENTS.SIDEBAR',
+      to: { name: 'instagram_comments' },
+    });
+  });
+
+  it('gives an agent only the comments', async () => {
+    const wrapper = await mountSocial({ role: 'agent', inboxes: [INSTAGRAM] });
+    expect(entryKeys(wrapper)).toEqual(['social-home', 'instagram-comments']);
+  });
+
+  it('has Google Business only when the account uses a profile, with the ones to answer', async () => {
+    const wrapper = await mountSocial({
+      role: 'agent',
+      googleReviews: true,
+      counts: { reviews: 4 },
+    });
+    expect(entryKeys(wrapper)).toEqual(['social-home', 'google-reviews']);
+    expect(entryKeyed(wrapper, 'google-reviews')).toMatchObject({
+      label: 'NAV_HUB.SIDEBAR.GOOGLE_BUSINESS',
+      to: { name: 'google_business_reviews' },
+      count: 4,
+    });
+
+    expect(entryKeys(await mountSocial({ role: 'agent' }))).toEqual([
+      'social-home',
+    ]);
+  });
+
+  it.each([
+    ['social-posts', ['social_posts', 'social_stories', 'social_library']],
+    [
+      'instagram-comments',
+      [
+        'instagram_comments',
+        'instagram_comment_automations',
+        'instagram_comment_automations_new',
+        'instagram_comment_automations_edit',
+        'instagram_comment_automations_history',
+      ],
+    ],
+    [
+      'google-reviews',
+      [
+        'google_business_reviews',
+        'google_business_posts',
+        'google_business_posts_new',
+        'google_business_numbers',
+        'google_business_details',
+        'google_business_photos',
+      ],
+    ],
+  ])('lights %s on every tab and page of it', async (key, screens) => {
+    const wrapper = await mountSocial({
+      inboxes: [INSTAGRAM],
+      googleReviews: true,
+    });
+    expect(await litOnEach(wrapper, screens)).toEqual(
+      screens.map(name => [name, [key]])
+    );
+  });
+
+  it('lights the home on itself and on no other screen of the menu', async () => {
+    const wrapper = await mountSocial({
+      inboxes: [INSTAGRAM],
+      googleReviews: true,
+    });
+    expect(litKeys(wrapper)).toEqual(['social-home']);
+    await openScreen(wrapper, 'instagram_comments');
+    expect(litKeys(wrapper)).toEqual(['instagram-comments']);
+  });
+
+  it.each([
+    [
+      'an inbox that does not read comments',
+      { inboxes: [{ ...INSTAGRAM, reads_comments: false }] },
+    ],
+    [
+      'the Instagram resource off',
+      { inboxes: [INSTAGRAM], offFlags: ['channel_instagram'] },
+    ],
+    [
+      'the Facebook resource off',
+      { inboxes: [FACEBOOK], offFlags: ['channel_facebook'] },
+    ],
+    ['no permission', { inboxes: [INSTAGRAM], role: 'custom_role' }],
+  ])('leaves only the home with %s', async (_, options) => {
+    const wrapper = await mountSocial(options);
+    expect(entryKeys(wrapper)).toEqual(['social-home']);
+  });
+
+  it('keeps Facebook while only the Instagram resource is off', async () => {
+    const wrapper = await mountSocial({
+      inboxes: [FACEBOOK],
+      offFlags: ['channel_instagram'],
+    });
+    expect(entryKeys(wrapper)).toContain('instagram-comments');
+  });
+
+  it('keeps the settings at the foot for who also has the Chat', async () => {
+    const wrapper = await mountSocial();
+    expect(railOf(wrapper).props('settings')).toMatchObject({
+      to: { name: 'nav_hub', params: { hub: 'settings' } },
+      isActive: false,
+    });
+  });
+
+  describe('for who has only this system', () => {
+    const mountOnlySocial = options =>
+      mountSidebar({ systems: ['social'], ...options });
+
+    it('is the menu on every screen, without the settings', async () => {
+      const wrapper = await mountOnlySocial({ inboxes: [INSTAGRAM] });
+      expect(areasOf(wrapper)).toEqual([]);
+      expect(entryKeys(wrapper)).toEqual([
+        'social-home',
+        'social-posts',
+        'instagram-comments',
+      ]);
+      expect(railOf(wrapper).props('settings')).toBeNull();
+    });
+
+    it('asks the server for nothing of the Chat', async () => {
+      const wrapper = await mountOnlySocial({
+        role: 'agent',
+        path: SOCIAL_HOME,
+        googleReviews: true,
+        inboxes: [{ id: 6, channel_type: 'Channel::Email' }],
+      });
+      const asked = wrapper.vm.$store.dispatch.mock.calls.map(([name]) => name);
+
+      expect(asked).toContain('inboxes/get');
+      expect(
+        asked.filter(
+          name =>
+            !['inboxes/get', 'sidebarSortPreferences/initialize'].includes(name)
+        )
+      ).toEqual([]);
+      expect(CrmAiAuditAPI.mySummary).not.toHaveBeenCalled();
+      expect(wrapper.findComponent(CrmAlertsWatcher).exists()).toBe(false);
+      expect(wrapper.findComponent(GoogleReviewsWatcher).exists()).toBe(true);
+    });
+  });
+
+  it('reads the lists of the Chat and leaves the reviews alone for who has only the Chat', async () => {
+    const wrapper = await mountSidebar({
+      systems: ['chat'],
+      googleReviews: true,
+    });
+    const asked = wrapper.vm.$store.dispatch.mock.calls.map(([name]) => name);
+
+    expect(asked).toEqual(
+      expect.arrayContaining(['inboxes/get', 'labels/get', 'teams/get'])
+    );
+    expect(wrapper.findComponent(CrmAlertsWatcher).exists()).toBe(true);
+    expect(wrapper.findComponent(GoogleReviewsWatcher).exists()).toBe(false);
+    expect(entriesOf(wrapper)).toEqual([]);
+    expect(areaNames(wrapper)).toHaveLength(5);
+  });
+
+  describe('on the settings, which every system reaches', () => {
+    const SETTINGS = '/app/accounts/1/hub/settings';
+
+    it('keeps the menu of the system the person came from', async () => {
+      sessionStorage.setItem('cw_system:1:2', 'social');
+      const wrapper = await mountSidebar({
+        path: SETTINGS,
+        inboxes: [INSTAGRAM],
+      });
+      expect(areasOf(wrapper)).toEqual([]);
+      expect(entryKeys(wrapper)).toEqual([
+        'social-home',
+        'social-posts',
+        'instagram-comments',
+      ]);
+      expect(litKeys(wrapper)).toEqual([]);
+      expect(railOf(wrapper).props('settings').isActive).toBe(true);
+    });
+
+    it('shows the menu of the Chat to who came from it or opened the address', async () => {
+      const opened = await mountSidebar({ path: SETTINGS });
+      expect(entriesOf(opened)).toEqual([]);
+      expect(areaNames(opened)).toHaveLength(5);
+
+      sessionStorage.setItem('cw_system:1:2', 'chat');
+      const cameFromChat = await mountSidebar({ path: SETTINGS });
+      expect(entriesOf(cameFromChat)).toEqual([]);
+      expect(areaNames(cameFromChat)).toHaveLength(5);
+    });
+
+    it('ignores a system the person no longer has', async () => {
+      sessionStorage.setItem('cw_system:1:2', 'social');
+      const wrapper = await mountSidebar({
+        path: SETTINGS,
+        systems: ['chat'],
+      });
+      expect(entriesOf(wrapper)).toEqual([]);
+      expect(areaNames(wrapper)).toHaveLength(5);
+    });
+  });
+
+  describe('around the screens', () => {
+    const rail = {
+      template:
+        '<div><slot name="system" /><slot name="tools" /><slot name="profile" /></div>',
+    };
+    const mountWithSlots = options =>
+      mountSidebar({ stubs: { SidebarAreaRail: rail }, ...options });
+    const offersSystems = wrapper =>
+      wrapper.findComponent(SidebarSystemSwitcher).exists();
+
+    it('offers the other systems in the menu of each one', async () => {
+      expect(offersSystems(await mountWithSlots())).toBe(true);
+      expect(offersSystems(await mountWithSlots({ path: SOCIAL_HOME }))).toBe(
+        true
+      );
+    });
+
+    it.each(['chat', 'social'])(
+      'offers no other system to who has only %s',
+      async system => {
+        const wrapper = await mountWithSlots({ systems: [system] });
+        expect(offersSystems(wrapper)).toBe(false);
+      }
+    );
+
+    it('keeps the search and the organizer of the menu in the Chat only', async () => {
+      const chat = await mountWithSlots();
+      expect(chat.findComponent(SidebarSearchRow).exists()).toBe(true);
+      expect(chat.getComponent(SidebarProfileMenu).props('canOrganize')).toBe(
+        true
+      );
+
+      const social = await mountWithSlots({ path: SOCIAL_HOME });
+      expect(social.findComponent(SidebarSearchRow).exists()).toBe(false);
+      expect(social.getComponent(SidebarProfileMenu).props('canOrganize')).toBe(
+        false
+      );
+    });
   });
 });
 
@@ -1037,27 +1300,33 @@ describe('Sidebar arranged by the person', () => {
     expect(updateUISettings).toHaveBeenLastCalledWith({ sidebar_layout: null });
   });
 
-  it('keeps hidden who had hidden the old Google Business section', async () => {
-    const wrapper = await mountSidebar({
+  // The Social media system has no organizer: its few screens always show.
+  it('leaves the social networks out of the organizer and ignores what was hidden of them', async () => {
+    const options = {
       googleReviews: true,
-      layout: { hidden_sections: ['google_business'] },
-    });
-    const social = () =>
-      wrapper
+      inboxes: [
+        { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
+      ],
+      layout: {
+        hidden_sections: ['google_business'],
+        hidden_items: ['Instagram Comments'],
+      },
+    };
+    const chat = await mountSidebar(options);
+    expect(
+      chat
         .getComponent(SidebarOrganizer)
         .props('sections')
-        .find(({ name }) => name === 'social');
-    const google = () =>
-      social().items.find(({ name }) => name === 'Google Reviews');
-    expect(google().isShown).toBe(false);
+        .map(({ name }) => name)
+    ).toEqual(['service', 'crm', 'marketing', 'ai', 'analysis']);
 
-    google().isShown = true;
-    wrapper.getComponent(SidebarOrganizer).vm.$emit('save', {
-      sections: wrapper.getComponent(SidebarOrganizer).props('sections'),
-      isDefault: false,
-    });
-    const saved = updateUISettings.mock.calls[0][0].sidebar_layout;
-    expect(saved.hidden_sections).not.toContain('google_business');
+    const social = await mountSidebar({ ...options, path: SOCIAL_HOME });
+    expect(entryKeys(social)).toEqual([
+      'social-home',
+      'social-posts',
+      'instagram-comments',
+      'google-reviews',
+    ]);
   });
 
   // One account has Instagram, the other does not: the same person uses both.
@@ -1139,11 +1408,28 @@ describe('Sidebar counts', () => {
     });
     expect(areasOf(wrapper).map(({ name, count }) => [name, count])).toEqual([
       ['service', 8],
-      ['social', 4],
       ['crm', 0],
       ['marketing', 0],
       ['ai', 0],
       ['analysis', 0],
+    ]);
+  });
+
+  it('shows on a screen of a system without areas what waits in it', async () => {
+    const wrapper = await mountSidebar({
+      path: SOCIAL_HOME,
+      activeCount: 5,
+      googleReviews: true,
+      inboxes: [
+        { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
+      ],
+      counts: { alerts: 2, webmail: 3, reviews: 4 },
+    });
+    expect(entriesOf(wrapper).map(({ key, count }) => [key, count])).toEqual([
+      ['social-home', 0],
+      ['social-posts', 0],
+      ['instagram-comments', 0],
+      ['google-reviews', 4],
     ]);
   });
 
@@ -1257,5 +1543,40 @@ describe('Sidebar on a phone', () => {
     expect(menu.props('areas')[0].count).toBe(5);
     expect(menu.props('activeArea')).toBe('crm');
     expect(menu.props('settings').to).toMatchObject({ name: 'nav_hub' });
+    expect(menu.props('entries')).toEqual([]);
+  });
+
+  it('gives the list the screens of a system without areas', async () => {
+    const wrapper = await mountSidebar({
+      path: SOCIAL_HOME,
+      googleReviews: true,
+      counts: { reviews: 4 },
+    });
+    const menu = wrapper.getComponent(SidebarMobileAreas);
+    expect(menu.props('areas')).toEqual([]);
+    expect(menu.props('overview')).toBeNull();
+    expect(menu.props('needsYou')).toBeNull();
+    expect(
+      menu
+        .props('entries')
+        .map(({ key, count, isActive }) => [key, count, isActive])
+    ).toEqual([
+      ['social-home', 0, true],
+      ['google-reviews', 4, false],
+    ]);
+    expect(menu.props('settings').to).toMatchObject({
+      name: 'nav_hub',
+      params: { hub: 'settings' },
+    });
+  });
+
+  it('leaves the settings out of the list for who has no Chat', async () => {
+    const wrapper = await mountSidebar({
+      path: SOCIAL_HOME,
+      systems: ['social'],
+    });
+    expect(wrapper.getComponent(SidebarMobileAreas).props('settings')).toBe(
+      null
+    );
   });
 });

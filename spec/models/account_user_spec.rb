@@ -112,6 +112,73 @@ RSpec.describe AccountUser do
     end
   end
 
+  describe 'systems' do
+    let(:account) { create(:account) }
+    let!(:admin) { create(:user, account: account, role: :administrator).account_users.first }
+    let!(:agent) { create(:user, account: account, role: :agent).account_users.first }
+    let!(:social_only) do
+      create(:user, account: account, role: :agent).account_users.first.tap { |item| item.update!(systems: %w[social]) }
+    end
+
+    it 'gives every system to who is added without a choice' do
+      expect(agent.reload.systems).to eq(%w[chat social])
+      expect(agent.open_systems).to eq(%w[chat social])
+    end
+
+    it 'keeps only the systems it knows, in the order of the product' do
+      agent.update!(systems: %w[social other chat social])
+
+      expect(agent.reload.systems).to eq(%w[chat social])
+    end
+
+    it 'asks for at least one system' do
+      expect(agent.update(systems: [])).to be(false)
+      expect(agent.errors[:base]).to eq(['Choose at least one system for this person.'])
+      expect(agent.update(systems: %w[other])).to be(false)
+      expect(agent.reload.systems).to eq(%w[chat social])
+    end
+
+    it 'always gives every system to an administrator' do
+      admin.update!(systems: %w[social])
+      expect(admin.reload.systems).to eq(%w[chat social])
+
+      social_only.update!(role: :administrator)
+      expect(social_only.reload).to have_attributes(systems: %w[chat social], open_systems: %w[chat social])
+      expect(social_only.system?('chat')).to be(true)
+    end
+
+    it 'tells the systems of a person' do
+      expect(social_only.system?(:social)).to be(true)
+      expect(social_only.system?('chat')).to be(false)
+      expect(social_only.open_systems).to eq(%w[social])
+    end
+
+    it 'lists the people without a system by the same rule of system?' do
+      AccountSystems::NAMES.each do |name|
+        people = account.account_users.reject { |item| item.system?(name) }
+        expect(account.account_users.without_system(name)).to match_array(people)
+      end
+      expect(account.account_users.without_system('chat')).to contain_exactly(social_only)
+      expect(account.account_users.without_system('social')).to be_empty
+    end
+
+    it 'restarts the cable of the person and reloads their screens when the systems change' do
+      expect { agent.update!(systems: %w[chat]) }
+        .to have_broadcasted_to(RoomChannel.account_user_stream(account.id, agent.user_id))
+        .with(event: 'account_user.access_changed', data: { account_id: account.id })
+    end
+
+    it 'leaves the cable alone while the systems stay the same' do
+      expect { agent.update!(systems: %w[social chat], availability: :busy) }
+        .not_to have_broadcasted_to(RoomChannel.account_user_stream(account.id, agent.user_id))
+    end
+
+    it 'records the change in the audit log' do
+      expect { agent.update!(systems: %w[social]) }.to change { agent.audits.count }.by(1)
+      expect(agent.audits.last.audited_changes).to eq('systems' => [%w[chat social], %w[social]])
+    end
+  end
+
   describe 'live update streams' do
     it 'notifies the open streams of the user when removed from the account' do
       expect { account_user.destroy! }

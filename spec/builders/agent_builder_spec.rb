@@ -98,6 +98,23 @@ RSpec.describe AgentBuilder, type: :model do
       end
     end
 
+    context 'when the systems of the person are chosen (AccountSystems)' do
+      it 'gives every system when none is chosen' do
+        expect(AccountUser.find_by(user: agent_builder.perform).systems).to eq(%w[chat social])
+      end
+
+      it 'gives only the chosen ones' do
+        user = described_class.new(params.merge(systems: %w[social])).perform
+
+        expect(AccountUser.find_by(user: user).systems).to eq(%w[social])
+      end
+
+      it 'does not create a person without any system' do
+        expect { described_class.new(params.merge(systems: [])).perform }.to raise_error(ActiveRecord::RecordInvalid)
+        expect(User.from_email(email)).to be_nil
+      end
+    end
+
     context 'when a temporary password is generated' do
       it 'sets a temporary password for the user' do
         user = agent_builder.perform

@@ -50,15 +50,28 @@ class RoomChannel < ApplicationCable::Channel
   end
 
   def work_preferences
-    @current_user.account_users.find_by!(account_id: @current_account.id).slice(:accepts_conversations, :accepts_calls)
+    account_user.slice(:accepts_conversations, :accepts_calls)
   end
 
   def ensure_stream
     stream_from pubsub_token
     return unless @current_account.present? && @current_user.is_a?(User)
 
-    stream_from "account_#{@current_account.id}"
-    stream_from(self.class.account_user_stream(@current_account.id, @current_user.id)) { connection.close(reason: 'unauthorized') }
+    # The stream of the whole account carries its contacts, which belong to the Chat (AccountSystems).
+    stream_from "account_#{@current_account.id}" if account_user.system?(AccountSystems::CHAT)
+    stream_from(self.class.account_user_stream(@current_account.id, @current_user.id)) { |message| access_ended(message) }
+  end
+
+  # The person left the account, or their systems changed: the cable closes and a new one starts
+  # with what they reach now. A change of access goes first, so the open screens reload.
+  def access_ended(message)
+    event = ActiveSupport::JSON.decode(message)
+    transmit(event) if event['event'] == AccountUser::ACCESS_CHANGED_EVENT
+    connection.close(reason: 'unauthorized')
+  end
+
+  def account_user
+    @current_user.account_users.find_by!(account_id: @current_account.id)
   end
 
   def update_subscription

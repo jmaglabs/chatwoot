@@ -1009,4 +1009,96 @@ describe('agent changes in the language of the page', () => {
       valuesOf({ role: [0, 1], custom_role_id: [12, null] }).values
     ).toEqual(['administrador']);
   });
+
+  describe('systems of a person', () => {
+    const enWords = word => en.AUDIT_LOGS.ACCOUNT_USER_VALUES[word];
+    const sentence = (changes, locale, words) => {
+      const payload = generateTranslationPayload(
+        {
+          auditable_type: 'AccountUser',
+          action: 'update',
+          user_id: 1,
+          auditable: { user_id: 2 },
+          audited_changes: changes,
+        },
+        [
+          { id: 1, name: 'Ana' },
+          { id: 2, name: 'Beto' },
+        ]
+      );
+      const { attributes, values, ...rest } = localizeAccountUserPayload(
+        payload,
+        words
+      );
+      return fill(locale.AUDIT_LOGS.ACCOUNT_USER.EDIT.OTHER, {
+        ...rest,
+        attributes: attributes.join(', '),
+        values: values.join(', '),
+      });
+    };
+
+    it('reads the list the person was left with', () => {
+      expect(
+        extractChangedAccountUserValues({
+          systems: [['chat', 'social'], ['social']],
+        })
+      ).toEqual({ changes: ['systems'], values: ['systems:social'] });
+      expect(
+        extractChangedAccountUserValues({
+          systems: [['chat'], ['chat', 'social']],
+        }).values
+      ).toEqual(['systems:chat+social']);
+    });
+
+    it('leaves the systems out when they did not change', () => {
+      expect(extractChangedAccountUserValues({ role: [0, 1] })).toEqual({
+        changes: ['role'],
+        values: ['administrator'],
+      });
+      // An invite keeps the list itself, not a change.
+      expect(
+        extractChangedAccountUserValues({ systems: ['chat', 'social'] })
+      ).toEqual({ changes: [], values: [] });
+    });
+
+    it('says which systems the person has now, in pt-BR and in English', () => {
+      expect(
+        sentence({ systems: [['chat'], ['chat', 'social']] }, ptBR, ptWords)
+      ).toBe('Ana alterou os sistemas de Beto para Chat + Redes sociais');
+      expect(
+        sentence({ systems: [['chat', 'social'], ['social']] }, ptBR, ptWords)
+      ).toBe('Ana alterou os sistemas de Beto para Redes sociais');
+      expect(
+        sentence({ systems: [['social'], ['chat', 'social']] }, en, enWords)
+      ).toBe('Ana changed systems of Beto to Chat + Social media');
+    });
+
+    it('keeps each value next to its attribute when the role changes too', () => {
+      expect(
+        sentence(
+          { role: [0, 1], systems: [['social'], ['chat', 'social']] },
+          ptBR,
+          ptWords
+        )
+      ).toBe(
+        'Ana alterou a função, os sistemas de Beto para administrador, Chat + Redes sociais'
+      );
+    });
+
+    it('shows a system this version does not know by its own name', () => {
+      expect(
+        localizeAccountUserPayload(
+          { attributes: ['systems'], values: ['systems:chat+links'] },
+          ptWords
+        )
+      ).toEqual({ attributes: ['os sistemas'], values: ['Chat + links'] });
+    });
+
+    it('has the words in both languages', () => {
+      ['systems', 'chat', 'social'].forEach(word => {
+        expect(enWords(word)).toEqual(expect.any(String));
+        expect(ptWords(word)).toEqual(expect.any(String));
+      });
+    });
+  });
 });

@@ -55,4 +55,14 @@ describe('SidebarProfileMenu', () => {
       expect(wrapper.findAll('li')).toHaveLength(0);
     }
   );
+
+  // A system without areas (Social media) has nothing to organize.
+  it('leaves the organizer out where the menu has no areas', async () => {
+    const wrapper = mountMenu({ canOrganize: false });
+    await wrapper.get('button').trigger('click');
+    const items = wrapper.findAll('li button').map(button => button.text());
+
+    expect(items.length).toBeGreaterThan(0);
+    expect(items).not.toContain('NAV_HUB.ORGANIZE.OPEN');
+  });
 });

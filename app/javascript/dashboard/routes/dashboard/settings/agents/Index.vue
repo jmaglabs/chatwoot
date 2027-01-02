@@ -321,6 +321,7 @@ usePageCommands(() => [
         :email="currentAgent.email"
         :availability="currentAgent.availability_status"
         :custom-role-id="currentAgent.custom_role_id"
+        :systems="currentAgent.systems"
         @close="hideEditPopup"
       />
     </woot-modal>

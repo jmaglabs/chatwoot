@@ -28,6 +28,17 @@ describe NotificationBuilder do
       end.to change { user.notifications.count }.by(1)
     end
 
+    it 'creates no notification for a person without the Chat system' do
+      user.account_users.find_by(account: account).update!(systems: %w[social])
+
+      %w[conversation_creation conversation_assignment conversation_mention].each do |notification_type|
+        expect(
+          described_class.new(notification_type: notification_type, user: user, account: account, primary_actor: primary_actor).perform
+        ).to be_nil
+      end
+      expect(user.notifications.count).to eq(0)
+    end
+
     it 'will not throw error if notification setting is not present' do
       perform_enqueued_jobs do
         user.account_users.destroy_all

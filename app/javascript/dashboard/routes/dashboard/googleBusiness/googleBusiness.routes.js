@@ -1,4 +1,5 @@
 import { ATTENDANCE_PERMISSIONS, ROLES } from 'dashboard/constants/permissions';
+import { SYSTEMS } from 'dashboard/helper/systems';
 
 export const GOOGLE_REVIEWS_ROUTE = 'google_business_reviews';
 export const GOOGLE_POSTS_ROUTES = {
@@ -10,14 +11,16 @@ export const GOOGLE_NUMBERS_ROUTE = 'google_business_numbers';
 export const GOOGLE_DETAILS_ROUTE = 'google_business_details';
 export const GOOGLE_PHOTOS_ROUTE = 'google_business_photos';
 
-const ADMIN = { permissions: ['administrator'] };
+// Google Business is part of the Social media system.
+const SOCIAL = { system: SYSTEMS.SOCIAL };
+const ADMIN = { ...SOCIAL, permissions: ['administrator'] };
 const composePage = () => import('../social/ComposePage.vue');
 
 export const routes = [
   {
     path: 'google-business/reviews',
     name: GOOGLE_REVIEWS_ROUTE,
-    meta: { permissions: [...ROLES, ATTENDANCE_PERMISSIONS] },
+    meta: { ...SOCIAL, permissions: [...ROLES, ATTENDANCE_PERMISSIONS] },
     component: () => import('./GoogleReviewsPage.vue'),
   },
   {

@@ -1,4 +1,6 @@
 class Api::V1::Accounts::NotificationSettingsController < Api::V1::Accounts::BaseController
+  # Part of the profile of the person, which every system opens.
+  account_system :any
   before_action :set_user, :load_notification_setting
 
   def show; end

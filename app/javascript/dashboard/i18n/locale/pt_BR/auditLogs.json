@@ -161,6 +161,9 @@
       "busy": "ocupado",
       "role": "a função",
       "availability": "a disponibilidade",
+      "systems": "os sistemas",
+      "chat": "Chat",
+      "social": "Redes sociais",
       "unknown": "função desconhecida"
     },
     "ITEM": {

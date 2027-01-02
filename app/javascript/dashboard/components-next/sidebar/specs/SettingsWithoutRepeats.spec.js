@@ -2,6 +2,8 @@
 // 21/12). This walks the real routes that left it, with the real permissions
 // and resources, and proves whoever may open a screen still has a way to it:
 // an item of the sidebar, or a card of a "See all in ..." link they can see.
+// The social networks are another system: its menu sits on the rail, and its
+// home lists every screen of it.
 import { flushPromises, mount, shallowMount } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
 import { createStore } from 'vuex';
@@ -171,12 +173,21 @@ const mountAs = async (role, off) => {
   const areas = rail.props('areas');
   const settings = rail.props('settings');
   const items = areas.flatMap(area => area.items);
-  // Which places light up on a screen: entries of the areas, or the footer.
+  // The menu of the other system, as the rail shows it on its home.
+  await router.push('/app/accounts/1/hub/social');
+  const systemEntries = rail.props('entries');
+  await router.push('/app/accounts/1/hub/settings');
+  // Which places light up on a screen: entries of the areas, the screens of
+  // a system without areas, or the footer.
   const litOn = async screen => {
     const { path } = router.getRoutes().find(({ name }) => name === screen);
     await router.push(path.replace(/:\w+\??/g, '1'));
     return [
       ...items.filter(item => routesOf(item).includes(screen)),
+      ...rail
+        .props('entries')
+        .filter(({ isActive }) => isActive)
+        .map(({ key }) => ({ name: key })),
       ...(rail.props('settings').isActive ? [{ name: 'Settings' }] : []),
     ].map(({ name }) => name);
   };
@@ -198,8 +209,20 @@ const mountAs = async (role, off) => {
       .map(link => router.resolve(link.attributes('href')).name);
   };
 
-  return { allows, router, areas, items, settings, litOn, cardsOf };
+  return {
+    allows,
+    router,
+    areas,
+    items,
+    settings,
+    systemEntries,
+    litOn,
+    cardsOf,
+  };
 };
+
+// These pages explain themselves when the person has no screen in them.
+const MAY_BE_EMPTY = ['settings', 'social'];
 
 describe('screens that left the settings hub', () => {
   it('leaves only what has no other menu', async () => {
@@ -236,23 +259,26 @@ describe('screens that left the settings hub', () => {
   it.each(cases)(
     'keeps a way to every screen for %s with %s off',
     async (role, off) => {
-      const { allows, router, areas, items, settings, cardsOf } = await mountAs(
-        role,
-        MODULES_OFF[off]
-      );
+      const { allows, router, areas, items, settings, systemEntries, cardsOf } =
+        await mountAs(role, MODULES_OFF[off]);
       const reachable = new Set(
-        [...items.flatMap(leavesOf), ...areas.flatMap(({ tabs }) => tabs)].map(
-          ({ to }) => to?.name
-        )
+        [
+          ...items.flatMap(leavesOf),
+          ...areas.flatMap(({ tabs }) => tabs),
+          ...systemEntries,
+        ].map(({ to }) => to?.name)
       );
-      const hubs = [...items, settings]
+      const hubs = [...items, settings, ...systemEntries]
         .filter(item => item.to?.name === 'nav_hub')
         .map(item => item.to.params.hub);
+      expect(hubs).toContain('social');
       // A "See all" link never opens an empty page.
       await hubs.reduce(async (previous, hub) => {
         await previous;
         const cards = await cardsOf(hub);
-        if (hub !== 'settings') expect(cards.length).toBeGreaterThan(0);
+        if (!MAY_BE_EMPTY.includes(hub)) {
+          expect(cards.length).toBeGreaterThan(0);
+        }
         cards.forEach(name => reachable.add(name));
       }, Promise.resolve());
 

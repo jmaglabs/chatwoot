@@ -49,7 +49,8 @@ describe('#URL Helpers', () => {
   });
 
   describe('getLoginRedirectURL', () => {
-    it('should return correct Account URL if account id is present', () => {
+    // Every login asks which system to open (the page at /systems).
+    it('should return the choice of the system of the account if account id is present', () => {
       expect(
         getLoginRedirectURL({
           ssoAccountId: '7500',
@@ -57,7 +58,7 @@ describe('#URL Helpers', () => {
             accounts: [{ id: 7500, name: 'Test Account 7500' }],
           },
         })
-      ).toBe('/app/accounts/7500/dashboard');
+      ).toBe('/app/accounts/7500/systems');
     });
 
     it('should return correct conversation URL if account id and conversationId is present', () => {
@@ -83,7 +84,7 @@ describe('#URL Helpers', () => {
             accounts: [{ id: '7501', name: 'Test Account 7501' }],
           },
         })
-      ).toBe('/app/accounts/7501/dashboard');
+      ).toBe('/app/accounts/7501/systems');
       expect(getLoginRedirectURL('7500', null)).toBe('/app/');
     });
 
@@ -214,9 +215,7 @@ describe('#URL Helpers', () => {
         ],
       };
 
-      expect(getLoginRedirectURL({ user })).toBe(
-        '/app/accounts/7500/dashboard'
-      );
+      expect(getLoginRedirectURL({ user })).toBe('/app/accounts/7500/systems');
     });
 
     it('requires workspace selection for a pending Shopify install', () => {
