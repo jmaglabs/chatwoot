@@ -66,8 +66,20 @@ webmail_accounts:
                             type:
                               - string
                               - 'null'
-                            description: Erro
+                            description: Motivo do erro, só quando a falha persiste (auth, reauthorization, connection, timeout, ssl, server ou unknown)
                             example: auth
+                          failing_since:
+                            type:
+                              - integer
+                              - 'null'
+                            description: Desde quando a leitura falha sem parar
+                            example: 1766151000
+                          next_attempt_at:
+                            type:
+                              - integer
+                              - 'null'
+                            description: Próxima tentativa, quando o sistema espera antes de tentar de novo
+                            example: 1766155500
                       remote_folders:
                         type: boolean
                         description: Se a pessoa pode ver no Webmail todas as pastas desta conta de e-mail

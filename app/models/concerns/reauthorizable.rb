@@ -34,6 +34,12 @@ module Reauthorizable
     prompt_reauthorization! if authorization_error_count >= self.class::AUTHORIZATION_ERROR_THRESHOLD
   end
 
+  # Call this when the external service accepts the authorization again. The errors counted
+  # before were passing ones, and only errors in a row should add up to the threshold.
+  def clear_authorization_errors
+    ::Redis::Alfred.delete(authorization_error_count_key)
+  end
+
   # Performed automatically if error threshold is breached
   # could used to manually prompt reauthorization if auth scope changes
   def prompt_reauthorization!

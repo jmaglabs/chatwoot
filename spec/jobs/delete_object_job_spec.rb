@@ -124,7 +124,7 @@ RSpec.describe DeleteObjectJob, type: :job do
         expect(MailboxStar.where(conversation_id: conversation_ids)).to be_empty
         expect(MailboxThreadState.where(conversation_id: conversation_ids)).to be_empty
         expect(ContactInbox.where(inbox_id: inbox.id)).to be_empty
-        expect(Webmail::SyncStatus.for(inbox)).to eq(last_success_at: nil, last_error_at: nil, error: nil)
+        expect(Webmail::SyncStatus.for(inbox)).to include(last_success_at: nil, last_error_at: nil, error: nil)
       end
 
       it 'removes everything in this job, without waiting for follow-up jobs' do

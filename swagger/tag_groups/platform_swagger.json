@@ -2397,6 +2397,13 @@
             ],
             "description": "Liquid HTML layout for branded email replies. Available to administrators for Email inbox show/update responses."
           },
+          "imap_sync_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Reason code of an email fetch that keeps failing (auth, reauthorization, connection, timeout, ssl, server or unknown), or null while the fetch works. Available to administrators for Email inboxes with IMAP enabled."
+          },
           "hmac_mandatory": {
             "type": [
               "boolean",

@@ -56,7 +56,7 @@ RSpec.describe Webmail::Remote::Message, :webmail do
     open_email(imap.add_email('Projects'))
 
     expect(imap.count(:examine)).to eq(1)
-    expect(imap.commands.last(3).map(&:last)).to eq([%w[UID FLAGS INTERNALDATE RFC822.SIZE], 'BODY.PEEK[]', :disconnect])
+    expect(imap.commands.last(4).map(&:last)).to eq([%w[UID FLAGS INTERNALDATE RFC822.SIZE], 'BODY.PEEK[]', :logout, :disconnect])
   end
 
   it 'does not read an email that is too big' do

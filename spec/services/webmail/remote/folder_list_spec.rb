@@ -55,7 +55,7 @@ RSpec.describe Webmail::Remote::FolderList, :webmail do
 
     expect(row('INBOX')).to include(unread_count: 1, total_count: 2)
     expect(described_class.new(inbox)).not_to be_counts_pending
-    expect(imap.commands.map(&:first).uniq).to contain_exactly(:authenticate, :list, :status, :disconnect)
+    expect(imap.commands.map(&:first).uniq).to contain_exactly(:authenticate, :list, :status, :logout, :disconnect)
   end
 
   it 'asks the provider again only after a while' do
