@@ -2,30 +2,27 @@
 // "See all" page of a sidebar area: every screen of the area as a
 // card (title + one line on what it is for), split by sections. Cards the
 // user cannot open are hidden with the same rule the sidebar uses. The one of
-// the social networks is the home of the Social media system.
+// the social networks is the home of the Social media system: there the
+// overview comes first, with the screens as compact shortcuts inside it.
 import { computed, ref, watch } from 'vue';
-import { RouterLink, useRoute, useRouter } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useRouteAccess } from 'dashboard/composables/useRouteAccess';
 import { useMapGetter } from 'dashboard/composables/store';
 import CrmAiAuditAPI from 'dashboard/api/crmAiAudit';
 import Icon from 'next/icon/Icon.vue';
 import CrmPageLayout from '../crm/components/CrmPageLayout.vue';
+import SocialOverview from '../social/overview/SocialOverview.vue';
 import { hubSections, isNavHub } from 'dashboard/helper/navigationHubs';
 import { useTwilioDialer } from 'dashboard/composables/useTwilioDialer';
 import { useSocialAccess } from 'dashboard/composables/useSocialAccess';
 import { useSystems } from 'dashboard/composables/useSystems';
-import {
-  SYSTEMS,
-  SYSTEM_CHOOSER_ROUTE,
-  requiredSystem,
-} from 'dashboard/helper/systems';
+import { SYSTEMS, SYSTEM_CHOOSER_ROUTE } from 'dashboard/helper/systems';
 
 const route = useRoute();
-const router = useRouter();
 const { t } = useI18n();
-const { shouldShow } = usePolicy();
+const { opens } = useRouteAccess();
 const { accountScopedRoute } = useAccount();
 const currentRole = useMapGetter('getCurrentRole');
 const { canOpenDialer, openDialer } = useTwilioDialer();
@@ -91,15 +88,7 @@ const canOpen = item => {
   if (item.opensDialer && !canOpenDialer.value) return false;
   if (item.needsSocialInbox && !hasSocialInbox.value) return false;
   if (item.needsGoogleProfile && !hasGoogleProfile.value) return false;
-  if (!router.hasRoute(item.route)) return false;
-  const target = router.resolve(targetOf(item));
-  const { meta = {} } = target;
-  return shouldShow(
-    meta.featureFlag || '',
-    meta.permissions || [],
-    meta.installationTypes || [],
-    requiredSystem(target)
-  );
+  return opens(targetOf(item));
 };
 
 // A card that an attendant opens on another tab, with its own title (the
@@ -124,6 +113,21 @@ const sections = computed(() =>
       description: t(`NAV_HUB.ITEMS.${item.key}.DESCRIPTION`),
     })),
   }))
+);
+
+// The home of the Social media system, for who has some screen of it: the
+// overview first, and every screen one tap away, as before.
+const isSocialHome = computed(
+  () => hub.value === SYSTEMS.SOCIAL && sections.value.length > 0
+);
+const shortcuts = computed(() => sections.value.flatMap(group => group.items));
+// Everywhere else, the screens as cards by section.
+const groups = computed(() => (isSocialHome.value ? [] : sections.value));
+const description = computed(() =>
+  isSocialHome.value
+    ? t('SOCIAL_OVERVIEW.DESCRIPTION')
+    : // eslint-disable-next-line @intlify/vue-i18n/no-dynamic-keys
+      t(`NAV_HUB.${hubKey.value}.DESCRIPTION`)
 );
 
 // Someone who opens the address of a group with no screen for them (e.g. an
@@ -168,7 +172,7 @@ const emptyState = computed(() => {
   <!-- eslint-disable @intlify/vue-i18n/no-dynamic-keys -->
   <CrmPageLayout
     :title="t(`NAV_HUB.${hubKey}.TITLE`)"
-    :description="t(`NAV_HUB.${hubKey}.DESCRIPTION`)"
+    :description="description"
   >
     <!-- eslint-enable @intlify/vue-i18n/no-dynamic-keys -->
     <div
@@ -189,8 +193,39 @@ const emptyState = computed(() => {
         {{ link.label }}
       </RouterLink>
     </div>
+    <SocialOverview v-else-if="isSocialHome">
+      <section class="flex flex-col min-w-0 gap-3" data-hub-shortcuts>
+        <h2
+          class="m-0 text-xs font-medium tracking-wide uppercase text-n-slate-10"
+        >
+          {{ t('SOCIAL_OVERVIEW.AREAS') }}
+        </h2>
+        <ul
+          class="grid grid-cols-2 gap-2 p-0 m-0 list-none sm:grid-cols-3 lg:grid-cols-5"
+        >
+          <li v-for="item in shortcuts" :key="item.id" class="flex min-w-0">
+            <component
+              :is="item.element.is"
+              v-bind="item.element.attributes"
+              :title="item.description"
+              class="flex items-center flex-1 min-w-0 gap-2 px-3 py-2 text-start rounded-lg outline outline-1 -outline-offset-1 outline-n-container bg-n-card hover:bg-n-alpha-1 focus-visible:outline-n-brand"
+            >
+              <Icon
+                :icon="item.icon"
+                class="flex-shrink-0 size-4 text-n-slate-11"
+              />
+              <span
+                class="min-w-0 text-sm font-medium break-words text-n-slate-12"
+              >
+                {{ item.title }}
+              </span>
+            </component>
+          </li>
+        </ul>
+      </section>
+    </SocialOverview>
     <section
-      v-for="group in sections"
+      v-for="group in groups"
       :key="group.section"
       class="flex flex-col gap-3"
       :data-hub-section="group.section"

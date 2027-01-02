@@ -6,6 +6,7 @@ import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import NavHub from '../NavHub.vue';
 import en from '../../../../i18n/locale/en/navHub.json';
 import systemsEn from '../../../../i18n/locale/en/accountSystems.json';
+import overviewEn from '../../../../i18n/locale/en/socialOverview.json';
 
 // Real messages: also proves navHub.json is picked up by the locale glob.
 withFullI18n();
@@ -185,7 +186,13 @@ const mountHub = async ({
         Icon: true,
         CrmPageLayout: {
           props: ['title', 'description'],
-          template: '<main><h1>{{ title }}</h1><slot /></main>',
+          template:
+            '<main :data-hub-description="description"><h1>{{ title }}</h1><slot /></main>',
+        },
+        // The overview has its own spec: here, only where it is mounted and
+        // what the hub hands to it.
+        SocialOverview: {
+          template: '<div data-social-overview><slot /></div>',
         },
       },
     },
@@ -483,6 +490,63 @@ describe('NavHub', () => {
           personSystems: ['chat'],
         })
       ).toEqual([]);
+    });
+
+    describe('as the home of the system, with something connected', () => {
+      const descriptionOf = wrapper =>
+        wrapper.get('main').attributes('data-hub-description');
+      const mountHome = options =>
+        mountHub({
+          hub: 'social',
+          flags,
+          accountInboxes: [instagram, facebookPage],
+          ...options,
+        });
+
+      it('opens on the overview, under the line that says what it shows', async () => {
+        const wrapper = await mountHome();
+
+        expect(wrapper.find('[data-social-overview]').exists()).toBe(true);
+        expect(wrapper.find('h1').text()).toBe(en.NAV_HUB.SOCIAL.TITLE);
+        expect(descriptionOf(wrapper)).toBe(
+          overviewEn.SOCIAL_OVERVIEW.DESCRIPTION
+        );
+      });
+
+      it('keeps every screen one tap away, as shortcuts inside the overview', async () => {
+        const wrapper = await mountHome({ hasGoogleProfile: true });
+        const shortcuts = wrapper.get(
+          '[data-social-overview] [data-hub-shortcuts]'
+        );
+
+        expect(shortcuts.get('h2').text()).toBe(
+          overviewEn.SOCIAL_OVERVIEW.AREAS
+        );
+        expect(shortcuts.findAll('a')).toHaveLength(10);
+        // What each screen is for stays at hand, as the hint of its shortcut.
+        expect(
+          shortcuts
+            .get('a[href="/app/accounts/7/comments"]')
+            .attributes('title')
+        ).toBe(ITEMS.INSTAGRAM_COMMENTS.DESCRIPTION);
+        // No second list of the same screens under the overview.
+        expect(wrapper.find('[data-hub-section]').exists()).toBe(false);
+      });
+
+      it('is the home of this system only, and only with something to show', async () => {
+        const otherGroup = await mountHub();
+        expect(otherGroup.find('[data-social-overview]').exists()).toBe(false);
+        expect(otherGroup.find('[data-hub-shortcuts]').exists()).toBe(false);
+        expect(descriptionOf(otherGroup)).toBe(en.NAV_HUB.AI.DESCRIPTION);
+
+        const nothingConnected = await mountHub({ hub: 'social', flags });
+        expect(nothingConnected.find('[data-social-overview]').exists()).toBe(
+          false
+        );
+        expect(descriptionOf(nothingConnected)).toBe(
+          en.NAV_HUB.SOCIAL.DESCRIPTION
+        );
+      });
     });
 
     describe('as the home of the system, with nothing connected', () => {

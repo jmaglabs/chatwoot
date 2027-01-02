@@ -14,9 +14,12 @@ class Crm::Ads::Report
   end
 
   # `chosen`: platform, ad_account_id and currency (Crm::Ads::ReportAccounts).
-  def initialize(account:, period: Crm::Ads::ReportPeriod.new(account), **chosen)
+  # sales: false for who only wants the cost and the conversations (traffic_summary): the sales and the leads are not
+  # read, and count as none.
+  def initialize(account:, period: Crm::Ads::ReportPeriod.new(account), sales: true, **chosen)
     @account = account
     @period = period
+    @with_sales = sales
     @accounts = Crm::Ads::ReportAccounts.new(account, **chosen)
   end
 
@@ -34,6 +37,17 @@ class Crm::Ads::Report
 
   def money_summary
     metrics.of(linked).slice(:spend, :revenue, :return, :sales).merge(currency: currency)
+  end
+
+  # What the ads cost and the conversations they brought.
+  def traffic_summary
+    metrics.of(linked).slice(:spend, :impressions, :clicks, :conversations, :cost_per_conversation)
+           .merge(currency: currency, currencies: @accounts.currencies)
+  end
+
+  # { date => spend } of the days with any.
+  def spend_by_day
+    spend_scope.group(:date).sum(:spend).transform_values { |value| metrics.money(value) }
   end
 
   # One flat row per ad, for the CSV file.
@@ -103,13 +117,15 @@ class Crm::Ads::Report
 
   # { ad_id => ids of the people marked as leads who clicked it }
   def leads
+    return {} unless @with_sales
+
     @leads ||= clicks.joins('JOIN crm_lead_marks ON crm_lead_marks.contact_id = crm_ad_clicks.contact_id AND crm_lead_marks.active')
                      .distinct.pluck(:ad_id, :contact_id)
                      .group_by(&:first).transform_values { |pairs| pairs.map(&:last) }
   end
 
   def sales
-    @sales ||= Crm::Ads::SalesByAd.new(@account, @period).perform.group_by(&:ad_id)
+    @sales ||= @with_sales ? Crm::Ads::SalesByAd.new(@account, @period).perform.group_by(&:ad_id) : {}
   end
 
   def campaigns

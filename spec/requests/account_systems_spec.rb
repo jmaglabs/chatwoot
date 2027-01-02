@@ -35,12 +35,13 @@ RSpec.describe 'Systems of the account', type: :request do
   social_requests = [
     [:get, 'social/posts'], [:post, 'social/posts/sync'], [:get, 'social/collections'], [:post, 'social/collections'],
     [:get, 'social/connections'], [:get, 'social/files'], [:get, 'social/story_rules'], [:get, 'social/publications'],
-    [:post, 'social/publications'], [:get, 'instagram_posts'], [:get, 'instagram_comments'], [:get, 'instagram_comment_automations'],
-    [:get, 'instagram_comment_reply_all'], [:get, 'google_business_connections'], [:get, 'google_business_reviews'],
-    [:get, 'google_business_reviews/summary'], [:post, 'google_business_reviews/sync'], [:patch, 'google_business_profiles/1']
+    [:post, 'social/publications'], [:get, 'social/overview'], [:get, 'instagram_posts'], [:get, 'instagram_comments'],
+    [:get, 'instagram_comment_automations'], [:get, 'instagram_comment_reply_all'], [:get, 'google_business_connections'],
+    [:get, 'google_business_reviews'], [:get, 'google_business_reviews/summary'], [:post, 'google_business_reviews/sync'],
+    [:patch, 'google_business_profiles/1']
   ]
   # What an agent opens on each side without any other permission.
-  social_pages = ['instagram_comments', 'google_business_reviews', 'google_business_reviews/summary']
+  social_pages = ['instagram_comments', 'google_business_reviews', 'google_business_reviews/summary', 'social/overview']
   chat_pages = %w[conversations contacts labels agents notifications]
 
   describe 'a person without the Chat' do

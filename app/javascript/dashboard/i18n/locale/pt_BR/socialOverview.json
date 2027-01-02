@@ -1,0 +1,249 @@
+{
+  "SOCIAL_OVERVIEW": {
+    "DESCRIPTION": "Visão geral das redes conectadas: o que precisa de você agora, os números do período e o caminho para cada área.",
+    "LOADING": "Carregando a visão geral",
+    "ERROR": {
+      "TEXT": "Não deu para carregar a visão geral. As áreas continuam funcionando.",
+      "RETRY": "Tentar de novo"
+    },
+    "AREAS": "Áreas",
+    "PART": "{name}: {count}",
+    "NOW": {
+      "TITLE": "Precisa de você agora",
+      "CLEAR": "Nada esperando por você agora.",
+      "ITEMS": {
+        "FAILED_POSTS": "publicação com falha | publicações com falha",
+        "FAILED_STORIES": "story com falha | stories com falha",
+        "RECONNECT": "conexão para reconectar | conexões para reconectar",
+        "COMMENTS_FOR_TEAM": "comentário que a IA deixou para a equipe | comentários que a IA deixou para a equipe",
+        "COMMENTS_AWAITING": "comentário sem resposta | comentários sem resposta",
+        "COMMENTS_TO_APPROVE": "resposta da IA a comentário esperando aprovação | respostas da IA a comentários esperando aprovação",
+        "REVIEWS_AWAITING": "avaliação do Google sem resposta | avaliações do Google sem resposta",
+        "REVIEWS_SUGGESTED": "resposta sugerida a avaliação esperando aprovação | respostas sugeridas a avaliações esperando aprovação"
+      },
+      "UPCOMING": {
+        "TITLE": "Próximas a sair",
+        "NOW": "Saindo agora",
+        "POST": "Publicação",
+        "STORY": "Story",
+        "NO_CAPTION": "Sem legenda",
+        "POSTS": "Ver publicações agendadas ({count})",
+        "STORIES": "Ver stories agendados ({count})"
+      }
+    },
+    "PERIOD": {
+      "TITLE": "Números do período",
+      "RANGE": "De {from} a {to}, comparado com os {days} dias anteriores.",
+      "PICK": "Período"
+    },
+    "CHANGE": {
+      "UP": "{percent} a mais que nos {days} dias anteriores",
+      "DOWN": "{percent} a menos que nos {days} dias anteriores",
+      "MORE": "Mais que nos {days} dias anteriores",
+      "LESS": "Menos que nos {days} dias anteriores",
+      "SAME": "Igual aos {days} dias anteriores",
+      "BEFORE": "Antes: {value}"
+    },
+    "CHART": {
+      "TABLE": "Ver os números em tabela",
+      "DAY": "Dia",
+      "WEEK": "Semana",
+      "TOTAL": "Total"
+    },
+    "SOCIAL": {
+      "TITLE": "Publicações e comentários",
+      "HINT": "Publicações que saíram nos perfis conectados, feitas aqui ou nos aplicativos das redes.",
+      "OPEN": "Abrir comentários",
+      "EMPTY": "Nenhuma publicação nem comentário neste período.",
+      "STATS": {
+        "PUBLISHED": "Publicações feitas",
+        "ENGAGEMENT": "Curtidas e comentários",
+        "ENGAGEMENT_HINT": "{likes} e {comments} nas publicações do período.",
+        "LIKES_PARTIAL": "Curtidas contadas em {known} de {total} publicações.",
+        "RECEIVED": "Comentários recebidos",
+        "ANSWERED": "Comentários respondidos",
+        "ANSWERED_HINT": "{answered} de {received}",
+        "RESPONSE_TIME": "Tempo para responder",
+        "RESPONSE_TIME_HINT": "Metade das respostas saiu dentro desse tempo."
+      },
+      "COMMENTS_CHART": {
+        "DAY": "Comentários por dia",
+        "WEEK": "Comentários por semana",
+        "ANSWERED": "Respondidos",
+        "UNANSWERED": "Sem resposta",
+        "PEAK": "Mais comentários: {when} ({value})."
+      },
+      "POSTS_CHART": {
+        "DAY": "Publicações por dia",
+        "WEEK": "Publicações por semana",
+        "PEAK": "Mais publicações: {when} ({value})."
+      },
+      "HOURS": {
+        "TITLE": "Quando as pessoas comentam",
+        "PEAK": "Horário mais movimentado: {weekday}, das {from} às {to}.",
+        "ZONE": "Cada quadro soma {hours} horas a partir do horário mostrado, no fuso da conta.",
+        "HOUR": "{hour}h",
+        "COMMENTS": "{count} comentário | {count} comentários",
+        "LESS": "Menos",
+        "MORE": "Mais"
+      },
+      "ANSWERED_BY": {
+        "TITLE": "Quem respondeu",
+        "TEAM": "Equipe",
+        "AUTOMATION": "Automações",
+        "AI": "IA",
+        "HINT": "As respostas da equipe incluem as escritas nos aplicativos das redes."
+      },
+      "TOP": {
+        "TITLE": "Publicações com mais curtidas e comentários",
+        "OPEN": "Ver comentários",
+        "NO_CAPTION": "Publicação sem legenda"
+      }
+    },
+    "GOOGLE": {
+      "TITLE": "Google Business",
+      "OPEN": "Abrir avaliações",
+      "EMPTY": "Nenhuma avaliação no Google ainda.",
+      "STATS": {
+        "RATING": "Nota no Google",
+        "RATING_HINT": "Em {count} avaliação | Em {count} avaliações",
+        "NEW": "Avaliações novas",
+        "AVERAGE": "Média das novas",
+        "REPLIED": "Avaliações novas respondidas",
+        "REPLIED_HINT": "{replied} de {total}",
+        "RESPONSE_TIME": "Tempo para responder",
+        "RESPONSE_TIME_HINT": "Metade das respostas saiu dentro desse tempo."
+      },
+      "BY_RATING": {
+        "TITLE": "Avaliações novas por nota",
+        "EMPTY": "Nenhuma avaliação nova neste período."
+      },
+      "LATEST": {
+        "TITLE": "Últimas avaliações",
+        "ANONYMOUS": "Cliente anônimo",
+        "AWAITING": "Sem resposta",
+        "REPLIED": "Respondida",
+        "REPLY": "Responder",
+        "NO_COMMENT": "Nota sem comentário"
+      }
+    },
+    "ADS": {
+      "TITLE": "Anúncios",
+      "OPEN": "Abrir relatório de anúncios",
+      "ONLY_CONVERSATIONS": "Nenhuma conta de anúncios conectada: aqui aparecem só as conversas que vieram de anúncios.",
+      "CURRENCIES": "Valores em {currency}. As contas de anúncios em outras moedas ({others}) estão no relatório de anúncios.",
+      "STATS": {
+        "CONVERSATIONS": "Conversas vindas de anúncios",
+        "SPEND": "Gasto",
+        "IMPRESSIONS": "Impressões",
+        "CLICKS": "Cliques",
+        "COST": "Custo por conversa",
+        "COST_HINT": "Gasto dividido pela conversa que veio dessas contas de anúncios. | Gasto dividido pelas {count} conversas que vieram dessas contas de anúncios."
+      },
+      "SPEND_CHART": {
+        "DAY": "Gasto por dia",
+        "WEEK": "Gasto por semana",
+        "SERIES": "Gasto",
+        "PEAK": "Maior gasto: {when} ({value})."
+      },
+      "CONVERSATIONS_CHART": {
+        "DAY": "Conversas de anúncios por dia",
+        "WEEK": "Conversas de anúncios por semana",
+        "SERIES": "Conversas",
+        "PEAK": "Mais conversas: {when} ({value})."
+      }
+    },
+    "AUTOMATIONS": {
+      "TITLE": "Automações de comentários",
+      "OPEN": "Abrir automações",
+      "ACTIVE": "{active} de {total} ligadas",
+      "EMPTY": "Nenhuma automação rodou neste período.",
+      "STATS": {
+        "RUNS": "Comentários que acionaram uma automação",
+        "DIRECTS": "Mensagens privadas enviadas",
+        "PUBLIC_REPLIES": "Respostas públicas",
+        "CONVERSATIONS": "Conversas abertas",
+        "FAILED": "Falhas"
+      },
+      "TOP": {
+        "TITLE": "Automações que mais rodaram"
+      }
+    },
+    "MADE": {
+      "TITLE": "Feito por aqui",
+      "HINT": "O que saiu por este sistema no período e o que está guardado nele.",
+      "OPEN": "Abrir publicações",
+      "EMPTY": "Nada saiu por aqui neste período.",
+      "STATS": {
+        "POSTS": "Publicações feitas aqui",
+        "STORIES": "Stories feitos aqui",
+        "STORY_RULES": "Stories automáticos ligados",
+        "STORY_RULES_VALUE": "{active} de {total}",
+        "DRAFTS": "Rascunhos",
+        "FILES": "Arquivos na biblioteca"
+      }
+    },
+    "NEXT_STEPS": {
+      "TITLE": "Próximos passos",
+      "FIRST_POST": {
+        "TITLE": "Agende a primeira publicação",
+        "TEXT": "Escreva uma vez e envie para as redes conectadas no horário que escolher.",
+        "ACTION": "Criar publicação"
+      },
+      "STORY_RULE": {
+        "TITLE": "Deixe stories saírem sozinhos",
+        "TEXT": "Escolha os dias e os horários e os stories são publicados para você.",
+        "ACTION": "Criar story automático"
+      },
+      "AUTOMATION": {
+        "TITLE": "Responda comentários automaticamente",
+        "TEXT": "Envie mensagem privada, resposta pública ou as duas a quem comenta nas suas publicações.",
+        "ACTION": "Criar automação"
+      },
+      "LIBRARY": {
+        "TITLE": "Deixe fotos e vídeos prontos",
+        "TEXT": "Guarde em coleções e use nas publicações e nos stories.",
+        "ACTION": "Abrir biblioteca"
+      }
+    },
+    "CONNECTIONS": {
+      "TITLE": "Conexões",
+      "OK": "Conectado",
+      "RECONNECT": "Precisa reconectar",
+      "OPEN": "Abrir a conexão",
+      "ASK_ADMIN": "Peça a um administrador para reconectar.",
+      "EMPTY": {
+        "TITLE": "Nenhum perfil conectado para você ainda",
+        "TEXT": "Conecte uma rede para ver aqui o que precisa de você e os números dela.",
+        "ASK_ADMIN": "Peça a um administrador para conectar uma rede ou para incluir você em uma caixa de entrada já conectada."
+      },
+      "KINDS": {
+        "INSTAGRAM": "Instagram",
+        "FACEBOOK": "Página do Facebook",
+        "GOOGLE": "Perfil da empresa no Google",
+        "META_ADS": "Conta de anúncios da Meta",
+        "GOOGLE_ADS": "Conta de anúncios do Google"
+      },
+      "MISSING": {
+        "TITLE": "Você também pode conectar",
+        "INSTAGRAM": {
+          "TEXT": "Instagram: comentários, publicações e stories em um só lugar.",
+          "ACTION": "Conectar Instagram"
+        },
+        "FACEBOOK": {
+          "TEXT": "Página do Facebook: os comentários e as publicações da Página.",
+          "ACTION": "Conectar Página"
+        },
+        "GOOGLE": {
+          "TEXT": "Perfil da empresa no Google: avaliações, publicações e números do perfil.",
+          "ACTION": "Conectar Google"
+        },
+        "ADS": {
+          "TEXT": "Conta de anúncios: gasto, cliques e custo por conversa.",
+          "META": "Conectar Meta Ads",
+          "GOOGLE": "Conectar Google Ads"
+        }
+      }
+    }
+  }
+}
