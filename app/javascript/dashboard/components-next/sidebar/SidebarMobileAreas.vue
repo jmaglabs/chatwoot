@@ -1,6 +1,7 @@
 <script setup>
 // The menu on a phone, in two steps: the list of areas and, after a tap, the
-// screens of that area with a way back.
+// screens of that area with a way back. A system without areas lists its
+// screens in `entries`, in a single step.
 import { computed, nextTick, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import Icon from 'next/icon/Icon.vue';
@@ -11,7 +12,10 @@ const props = defineProps({
   isOpen: { type: Boolean, default: false },
   overview: { type: Object, default: null },
   needsYou: { type: Object, default: null },
-  settings: { type: Object, required: true },
+  // The same, with a `key` each: the screens of a system without areas.
+  entries: { type: Array, default: () => [] },
+  // Absent for someone who may not open any settings.
+  settings: { type: Object, default: null },
   // [{ name, label, icon, count, items }]
   areas: { type: Array, required: true },
   activeArea: { type: String, default: '' },
@@ -20,10 +24,11 @@ const props = defineProps({
 const emit = defineEmits(['close']);
 
 // The entries outside the areas, above them.
-const entries = computed(() =>
+const links = computed(() =>
   [
     { key: 'overview', ...props.overview },
     { key: 'needs-you', ...props.needsYou },
+    ...props.entries,
   ].filter(entry => entry.to)
 );
 
@@ -74,7 +79,19 @@ const goBack = () => {
         <span class="i-lucide-x size-5" />
       </button>
     </header>
-    <div class="flex-shrink-0 px-4 pb-3" @click="emit('close')">
+    <!-- The way to the other systems, above the menu of this one. -->
+    <div
+      v-if="$slots.system"
+      class="flex-shrink-0 px-2 pb-2"
+      @click="emit('close')"
+    >
+      <slot name="system" />
+    </div>
+    <div
+      v-if="$slots.search"
+      class="flex-shrink-0 px-4 pb-3"
+      @click="emit('close')"
+    >
       <slot name="search" />
     </div>
     <div class="flex-1 min-h-0 px-2 pb-4 overflow-y-auto">
@@ -101,7 +118,7 @@ const goBack = () => {
       </template>
       <nav v-else :aria-label="t('NAV_HUB.AREAS.LABEL')">
         <ul class="flex flex-col gap-0.5 p-0 m-0 list-none">
-          <li v-for="entry in entries" :key="entry.key">
+          <li v-for="entry in links" :key="entry.key">
             <RouterLink
               :to="entry.to"
               :aria-current="entry.isActive ? 'page' : undefined"
@@ -152,6 +169,7 @@ const goBack = () => {
       class="relative flex items-center flex-shrink-0 gap-2 px-4 py-2 border-t border-n-weak"
     >
       <RouterLink
+        v-if="settings"
         :to="settings.to"
         :aria-current="settings.isActive ? 'page' : undefined"
         class="flex items-center gap-2 px-2 py-2.5 text-base rounded-lg"

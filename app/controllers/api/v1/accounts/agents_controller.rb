@@ -14,6 +14,7 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
       custom_role_id: new_agent_params['custom_role_id'],
       availability: new_agent_params['availability'],
       auto_offline: new_agent_params['auto_offline'],
+      systems: new_agent_params['systems'],
       inviter: current_user,
       account: Current.account
     )
@@ -28,6 +29,8 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
     account_user.assign_attributes(agent_params.slice(*account_user_attributes).compact)
     # Blank takes the person back to the fixed role, so it is not dropped as the others.
     account_user.custom_role_id = agent_params[:custom_role_id].presence if agent_params.key?(:custom_role_id)
+    # The systems the person opens (AccountSystems); an empty list is refused by the model.
+    account_user.systems = agent_params[:systems] if agent_params.key?(:systems)
 
     keep_an_administrator(account_user, leaving: account_user.role_changed?(from: 'administrator')) do
       @agent.update!(agent_params.slice(:name).compact)
@@ -82,7 +85,7 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   end
 
   def allowed_agent_params
-    [:name, :email, :role, :custom_role_id, :availability, :auto_offline]
+    [:name, :email, :role, :custom_role_id, :availability, :auto_offline, { systems: [] }]
   end
 
   def agent_params
@@ -90,7 +93,7 @@ class Api::V1::Accounts::AgentsController < Api::V1::Accounts::BaseController
   end
 
   def new_agent_params
-    params.require(:agent).permit(:email, :name, :role, :custom_role_id, :availability, :auto_offline)
+    params.require(:agent).permit(:email, :name, :role, :custom_role_id, :availability, :auto_offline, systems: [])
   end
 
   def agents

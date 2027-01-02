@@ -5,26 +5,35 @@ import { usePolicy } from 'dashboard/composables/usePolicy';
 import { dialerRequest } from 'dashboard/composables/useTwilioDialer';
 import NavHub from '../NavHub.vue';
 import en from '../../../../i18n/locale/en/navHub.json';
+import systemsEn from '../../../../i18n/locale/en/accountSystems.json';
 
 // Real messages: also proves navHub.json is picked up by the locale glob.
 withFullI18n();
 
 vi.mock('dashboard/composables/usePolicy');
 
-const { role, inboxes, googleProfile, mySummary } = vi.hoisted(() => ({
+const { role, inboxes, googleProfile, mySummary, systems } = vi.hoisted(() => ({
   role: { value: 'administrator' },
   inboxes: { value: [] },
   googleProfile: { value: false },
   mySummary: vi.fn(),
+  systems: { value: ['chat', 'social'] },
 }));
-// The role and inboxes of the mount: real refs, read when the hub is created.
+// The role, inboxes and systems of the mount: real refs, read when the hub is
+// created.
 vi.mock('dashboard/composables/store', async () => {
   const { ref } = await import('vue');
   const getters = {
     'inboxes/getInboxes': inboxes,
     'googleBusinessReviews/isAvailable': googleProfile,
+    getCurrentAccountId: { value: 7 },
   };
-  return { useMapGetter: name => ref((getters[name] || role).value) };
+  return {
+    useMapGetter: name =>
+      name === 'getCurrentUser'
+        ? ref({ id: 3, accounts: [{ id: 7, systems: systems.value }] })
+        : ref((getters[name] || role).value),
+  };
 });
 vi.mock('dashboard/api/crmAiAudit', () => ({ default: { mySummary } }));
 vi.mock('dashboard/composables/useAccount', () => ({
@@ -40,6 +49,8 @@ vi.mock('dashboard/composables/useAccount', () => ({
 const page = { template: '<div />' };
 const adminOnly = { permissions: ['administrator'] };
 const everyone = { permissions: ['administrator', 'agent'] };
+// The screens of the Social media system say so, as the real routes do.
+const social = meta => ({ ...meta, system: 'social' });
 
 const buildRouter = () =>
   createRouter({
@@ -98,16 +109,18 @@ const buildRouter = () =>
           { ...everyone, featureFlag: 'canned_responses' },
         ],
         ['macros_wrapper', 'macros', { ...everyone, featureFlag: 'macros' }],
-        ['social_posts', 'posts', adminOnly],
-        ['social_stories', 'stories', adminOnly],
-        ['social_library', 'library', adminOnly],
-        ['instagram_comments', 'comments', everyone],
-        ['instagram_comment_automations', 'automations', adminOnly],
-        ['google_business_reviews', 'google/reviews', everyone],
-        ['google_business_posts', 'google/posts', adminOnly],
-        ['google_business_numbers', 'google/numbers', adminOnly],
-        ['google_business_details', 'google/details', adminOnly],
-        ['google_business_photos', 'google/photos', adminOnly],
+        ['social_posts', 'posts', social(adminOnly)],
+        ['social_stories', 'stories', social(adminOnly)],
+        ['social_library', 'library', social(adminOnly)],
+        ['instagram_comments', 'comments', social(everyone)],
+        ['instagram_comment_automations', 'automations', social(adminOnly)],
+        ['google_business_reviews', 'google/reviews', social(everyone)],
+        ['google_business_posts', 'google/posts', social(adminOnly)],
+        ['google_business_numbers', 'google/numbers', social(adminOnly)],
+        ['google_business_details', 'google/details', social(adminOnly)],
+        ['google_business_photos', 'google/photos', social(adminOnly)],
+        ['system_chooser', 'systems', everyone],
+        ['settings_inbox_new', 'settings/inboxes/new', adminOnly],
         ['settings_inbox_list', 'connections', adminOnly],
         ['settings_inbox_show', 'inboxes/:inboxId/:tab?', adminOnly],
         ['labels_list', 'labels', adminOnly],
@@ -147,17 +160,20 @@ const mountHub = async ({
   summaryFails = false,
   accountInboxes = [],
   hasGoogleProfile = false,
+  personSystems = ['chat', 'social'],
 } = {}) => {
   inboxes.value = accountInboxes;
   googleProfile.value = hasGoogleProfile;
+  systems.value = personSystems;
   role.value = isAdmin ? 'administrator' : 'agent';
   mySummary.mockReset();
   if (summaryFails) mySummary.mockRejectedValue(new Error('offline'));
   else mySummary.mockResolvedValue({ data: { shared } });
   usePolicy.mockReturnValue({
-    shouldShow: (flag, permissions) =>
+    shouldShow: (flag, permissions, _installations, system) =>
       (!flag || flags.includes(flag)) &&
-      (isAdmin || !permissions.length || permissions.includes('agent')),
+      (isAdmin || !permissions.length || permissions.includes('agent')) &&
+      (!system || personSystems.includes(system)),
   });
   const router = buildRouter();
   await router.push(`/app/accounts/7/hub/${hub}`);
@@ -459,9 +475,83 @@ describe('NavHub', () => {
       );
     });
 
-    it('explains the empty page without a social inbox', async () => {
-      const wrapper = await mountHub({ hub: 'social', flags });
-      expect(wrapper.find('[data-hub-empty]').exists()).toBe(true);
+    it('shows no card to a person without this system', async () => {
+      expect(
+        await cardsOf({
+          accountInboxes: [instagram, facebookPage],
+          hasGoogleProfile: true,
+          personSystems: ['chat'],
+        })
+      ).toEqual([]);
+    });
+
+    describe('as the home of the system, with nothing connected', () => {
+      const { SOCIAL_HOME } = systemsEn.ACCOUNT_SYSTEMS;
+      const linksOf = wrapper =>
+        wrapper
+          .findAll('[data-hub-empty-link]')
+          .map(link => [
+            link.attributes('data-hub-empty-link'),
+            link.attributes('href'),
+            link.text(),
+          ]);
+      const connect = [
+        'connect',
+        '/app/accounts/7/settings/inboxes/new',
+        SOCIAL_HOME.CONNECT,
+      ];
+      const otherSystem = [
+        'switch',
+        '/app/accounts/7/systems',
+        SOCIAL_HOME.SWITCH,
+      ];
+
+      it('tells an administrator what to connect, with the way there', async () => {
+        const wrapper = await mountHub({ hub: 'social', flags });
+
+        expect(wrapper.find('h1').text()).toBe(en.NAV_HUB.SOCIAL.TITLE);
+        expect(wrapper.get('[data-hub-empty] p').text()).toBe(
+          SOCIAL_HOME.EMPTY_ADMIN
+        );
+        expect(linksOf(wrapper)).toEqual([connect, otherSystem]);
+      });
+
+      it('tells an agent to ask an administrator, with the way to another system', async () => {
+        const wrapper = await mountHub({
+          hub: 'social',
+          flags,
+          isAdmin: false,
+        });
+
+        expect(wrapper.get('[data-hub-empty] p').text()).toBe(
+          SOCIAL_HOME.EMPTY
+        );
+        expect(linksOf(wrapper)).toEqual([otherSystem]);
+      });
+
+      it('offers no other system to who has only this one', async () => {
+        const wrapper = await mountHub({
+          hub: 'social',
+          flags,
+          isAdmin: false,
+          personSystems: ['social'],
+        });
+
+        expect(wrapper.get('[data-hub-empty] p').text()).toBe(
+          SOCIAL_HOME.EMPTY
+        );
+        expect(linksOf(wrapper)).toEqual([]);
+      });
+
+      it('gives way to the cards as soon as something is connected', async () => {
+        const wrapper = await mountHub({
+          hub: 'social',
+          flags,
+          accountInboxes: [instagram],
+        });
+
+        expect(wrapper.find('[data-hub-empty]').exists()).toBe(false);
+      });
     });
   });
 

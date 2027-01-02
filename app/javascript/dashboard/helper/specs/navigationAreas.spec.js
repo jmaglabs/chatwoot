@@ -54,15 +54,16 @@ const areas = [crm, social];
 const at = (path, name, params) => ({ path, name, params });
 
 describe('navigationAreas', () => {
-  it('has six areas, each with a hub page, a name in both languages and an icon', () => {
+  it('has five areas, each with a hub page, a name in both languages and an icon', () => {
     expect(NAVIGATION_AREAS.map(({ name }) => name)).toEqual([
       'service',
-      'social',
       'crm',
       'marketing',
       'ai',
       'analysis',
     ]);
+    // The social networks are another system, with their hub as its home.
+    expect(NAV_HUBS).toContain('social');
     NAVIGATION_AREAS.forEach(({ name, icon }) => {
       expect(NAV_HUBS).toContain(name);
       expect(icon).toBeTruthy();

@@ -216,6 +216,24 @@ RSpec.describe Inbox do
 
       expect(inbox.available_agents.map(&:user)).to contain_exactly(teammate)
     end
+
+    it 'leaves members without the Chat system out of who serves, is assignable and is available' do
+      agent.account_users.find_by(account: account).update!(systems: %w[social])
+
+      expect(inbox.serving_members).to contain_exactly(teammate)
+      expect(inbox.assignable_agents).to contain_exactly(teammate)
+      expect(inbox.assignable_agent?(agent.id)).to be(false)
+      expect(inbox.available_agents.map(&:user)).to contain_exactly(teammate)
+    end
+
+    it 'keeps an administrator assignable, whatever is stored for them' do
+      account_user = agent.account_users.find_by(account: account)
+      account_user.update!(role: :administrator)
+      account_user.update_column(:systems, []) # rubocop:disable Rails/SkipsModelValidations
+
+      expect(inbox.serving_members).to contain_exactly(agent, teammate)
+      expect(inbox.assignable_agent?(agent.id)).to be(true)
+    end
   end
 
   describe '#facebook?' do

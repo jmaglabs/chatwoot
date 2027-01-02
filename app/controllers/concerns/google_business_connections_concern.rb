@@ -4,6 +4,7 @@ module GoogleBusinessConnectionsConcern
   extend ActiveSupport::Concern
 
   included do
+    account_system :social
     before_action :authorize_google_business
     helper_method :google_business_connections
   end

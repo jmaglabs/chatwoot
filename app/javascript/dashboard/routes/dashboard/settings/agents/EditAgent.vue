@@ -6,6 +6,8 @@ import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useI18n } from 'vue-i18n';
 import { useAlert } from 'dashboard/composables';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { SYSTEM_NAMES } from 'dashboard/helper/systems';
+import AgentSystemsField from './AgentSystemsField.vue';
 import Auth from '../../../../api/auth';
 import wootConstants from 'dashboard/constants/globals';
 
@@ -38,6 +40,11 @@ const props = defineProps({
     type: Number,
     default: null,
   },
+  // The systems the person opens today; without the list, all of them.
+  systems: {
+    type: Array,
+    default: () => [...SYSTEM_NAMES],
+  },
 });
 
 const emit = defineEmits(['close']);
@@ -51,6 +58,10 @@ const agentName = ref(props.name);
 const agentAvailability = ref(props.availability);
 const selectedRoleId = ref(props.customRoleId || props.type);
 const agentCredentials = ref({ email: props.email });
+const openSystems = SYSTEM_NAMES.filter(name =>
+  (props.systems || []).includes(name)
+);
+const agentSystems = ref(openSystems.length ? openSystems : [...SYSTEM_NAMES]);
 
 const rules = {
   agentName: { required, minLength: minLength(1) },
@@ -101,6 +112,13 @@ const selectedRole = computed(() =>
   )
 );
 
+const isAdministrator = computed(
+  () => selectedRole.value?.name === 'administrator'
+);
+const isMissingSystems = computed(
+  () => !isAdministrator.value && !agentSystems.value.length
+);
+
 const statusList = computed(() => {
   return [
     t('PROFILE_SETTINGS.FORM.AVAILABILITY.STATUS.ONLINE'),
@@ -119,7 +137,7 @@ const availabilityStatuses = computed(() =>
 
 const editAgent = async () => {
   v$.value.$touch();
-  if (v$.value.$invalid) return;
+  if (v$.value.$invalid || isMissingSystems.value) return;
 
   try {
     const payload = {
@@ -135,6 +153,8 @@ const editAgent = async () => {
       payload.role = selectedRole.value.name;
       payload.custom_role_id = null;
     }
+    // An administrator has all of them; the server fills it in.
+    if (!isAdministrator.value) payload.systems = agentSystems.value;
 
     await store.dispatch('agents/update', payload);
     useAlert(t('AGENT_MGMT.EDIT.API.SUCCESS_MESSAGE'));
@@ -190,6 +210,11 @@ const resetPassword = async () => {
         </router-link>
       </div>
 
+      <AgentSystemsField
+        v-model="agentSystems"
+        :is-administrator="isAdministrator"
+      />
+
       <div class="w-full">
         <label :class="{ error: v$.agentAvailability.$error }">
           {{ $t('PROFILE_SETTINGS.FORM.AVAILABILITY.LABEL') }}
@@ -234,7 +259,7 @@ const resetPassword = async () => {
           <Button
             type="submit"
             :label="$t('AGENT_MGMT.EDIT.FORM.SUBMIT')"
-            :disabled="v$.$invalid || uiFlags.isUpdating"
+            :disabled="v$.$invalid || isMissingSystems || uiFlags.isUpdating"
             :is-loading="uiFlags.isUpdating"
           />
         </div>

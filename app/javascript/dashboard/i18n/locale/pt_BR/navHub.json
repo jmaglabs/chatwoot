@@ -6,7 +6,7 @@
       "SEE_ALL": "Ver tudo"
     },
     "SOCIAL": {
-      "TITLE": "Redes e Google",
+      "TITLE": "Redes sociais",
       "DESCRIPTION": "Tudo das redes sociais e do Google Business: publicações, stories, comentários, respostas automáticas, avaliações e suas fotos e vídeos.",
       "SEE_ALL": "Ver tudo"
     },
@@ -401,7 +401,6 @@
     },
     "SIDEBAR": {
       "SERVICE": "Atendimento",
-      "SOCIAL": "Redes e Google",
       "GOOGLE_BUSINESS": "Google Business",
       "CRM": "CRM",
       "MARKETING": "Marketing",

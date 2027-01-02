@@ -13,6 +13,8 @@ class ActionCableBroadcastJob < ApplicationJob
 
   # widget_members are contact sessions. They get widget_data, or the widget payload of a refreshed conversation.
   def perform(members, event_name, data, widget_members: [], widget_data: nil)
+    # People without the system of the event do not get it (AccountSystems).
+    members = AccountSystems.cable_tokens(members, event_name, data[:account_id] || data['account_id'])
     return if members.blank? && widget_members.blank?
 
     conversation = latest_conversation(event_name, data)

@@ -1,5 +1,6 @@
 # The team that follows a conversation live: the administrators and the members of its inbox,
-# less the ones whose role does not open it (Conversations::RoleScope).
+# less the ones whose role does not open it (Conversations::RoleScope) and the ones without the
+# Chat system (AccountSystems).
 class Conversations::Audience
   REVOKED_EVENT = 'conversation.access_revoked'.freeze
 
@@ -14,7 +15,8 @@ class Conversations::Audience
   end
 
   def members
-    refused_ids.any? ? inbox_members.where.not(id: refused_ids) : inbox_members
+    people = inbox_members.where.not(id: without_chat.select(:user_id))
+    refused_ids.any? ? people.where.not(id: refused_ids) : people
   end
 
   def tokens
@@ -34,6 +36,10 @@ class Conversations::Audience
 
   def inbox_members
     @conversation.inbox.members
+  end
+
+  def without_chat
+    AccountUser.where(account_id: @conversation.account_id).without_system(AccountSystems::CHAT)
   end
 
   def refused_ids

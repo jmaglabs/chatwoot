@@ -21,6 +21,7 @@ import WootSnackbarBox from './components/SnackbarContainer.vue';
 import { setColorTheme } from './helper/themeHelper';
 import { isOnOnboardingView } from 'v3/helpers/RouteHelper';
 import { useAccount } from 'dashboard/composables/useAccount';
+import { useSystems } from 'dashboard/composables/useSystems';
 import { useFontSize } from 'dashboard/composables/useFontSize';
 import {
   registerSubscription,
@@ -54,6 +55,8 @@ export default {
     const router = useRouter();
     const store = useStore();
     const { accountId } = useAccount();
+    // Calls are part of the Chat system.
+    const { hasChat } = useSystems();
     // Use the font size composable (it automatically sets up the watcher)
     const { currentFontSize } = useFontSize();
     const { uiSettings } = useUISettings();
@@ -67,6 +70,7 @@ export default {
       currentAccountId: accountId,
       currentFontSize,
       uiSettings,
+      hasChat,
     };
   },
   data() {
@@ -166,10 +170,11 @@ export default {
       <PaymentPendingBanner v-if="hideOnOnboardingView" />
       <LowBackupCodesBanner v-if="hideOnOnboardingView" />
       <FeatureAnnouncement v-if="hideOnOnboardingView" />
-      <TwilioDialerDialog v-if="hideOnOnboardingView" />
+      <TwilioDialerDialog v-if="hideOnOnboardingView && hasChat" />
       <!-- Call windows share the bottom corner and stack instead of covering each other.
            A voice call goes above the old modals (z 9990). -->
       <div
+        v-if="hasChat"
         class="fixed z-[60] bottom-4 ltr:right-4 rtl:left-4 flex flex-col-reverse items-end gap-2 pointer-events-none [&>*]:pointer-events-auto [&:has([data-call-layer]>[role=dialog])]:z-[10000]"
         data-test-id="call-dock"
       >

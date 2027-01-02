@@ -1,3 +1,5 @@
+import { SYSTEM_NAMES } from 'dashboard/helper/systems';
+
 const roleMapping = {
   0: 'agent',
   1: 'administrator',
@@ -163,6 +165,16 @@ const changedRole = ({ role, custom_role_id: customRoleId }) => {
   return customRoleId?.length ? 'agent' : null;
 };
 
+// The systems a person opens, in the values of an agent change:
+// 'systems:chat+social'.
+const SYSTEMS_PREFIX = 'systems:';
+
+// The list after the change ([before, after]), or null when it did not change.
+const changedSystems = ({ systems }) => {
+  const after = Array.isArray(systems) ? systems[systems.length - 1] : null;
+  return Array.isArray(after) ? after : null;
+};
+
 export function extractChangedAccountUserValues(auditedChanges) {
   let changes = [];
   let values = [];
@@ -180,6 +192,13 @@ export function extractChangedAccountUserValues(auditedChanges) {
     values.push(
       availabilityMapping[extractAttrChange(auditedChanges.availability)]
     );
+  }
+
+  // Check systems
+  const systems = changedSystems(auditedChanges);
+  if (systems) {
+    changes.push('systems');
+    values.push(`${SYSTEMS_PREFIX}${systems.join('+')}`);
   }
 
   return { changes, values };
@@ -670,6 +689,7 @@ const ACCOUNT_USER_WORDS = [
   'busy',
   'role',
   'availability',
+  'systems',
   'unknown',
 ];
 
@@ -681,6 +701,15 @@ export const localizeAccountUserPayload = (
   const word = value => {
     if (String(value).startsWith(CUSTOM_ROLE_PREFIX)) {
       return roleName(Number(value.slice(CUSTOM_ROLE_PREFIX.length)));
+    }
+    if (String(value).startsWith(SYSTEMS_PREFIX)) {
+      // "Chat + Social media": the comma already separates the values.
+      return value
+        .slice(SYSTEMS_PREFIX.length)
+        .split('+')
+        .filter(Boolean)
+        .map(name => (SYSTEM_NAMES.includes(name) ? translate(name) : name))
+        .join(' + ');
     }
     return ACCOUNT_USER_WORDS.includes(value) ? translate(value) : value;
   };

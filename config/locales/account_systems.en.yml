@@ -1,0 +1,10 @@
+en:
+  account_systems:
+    chat:
+      name: 'Chat'
+    social:
+      name: 'Social media'
+  errors:
+    account_systems:
+      refused: 'You do not have access to the %{system} system in this account.'
+      required: 'Choose at least one system for this person.'

@@ -3,6 +3,7 @@ module GoogleBusinessProfileCall
   extend ActiveSupport::Concern
 
   included do
+    account_system :social
     before_action :check_admin_authorization?
     before_action :fetch_google_profile
 

@@ -16,8 +16,10 @@ import {
 import CustomBrandPolicyWrapper from '../../components/CustomBrandPolicyWrapper.vue';
 import { useCommandBar } from '@chatwoot/jumpbar';
 
-defineProps({
+const props = defineProps({
   isCollapsed: { type: Boolean, default: false },
+  // Only the menu by areas is arranged by the person.
+  canOrganize: { type: Boolean, default: true },
 });
 
 const emit = defineEmits(['close', 'openKeyShortcutModal', 'organizeMenu']);
@@ -85,7 +87,7 @@ const menuItems = computed(() => {
       click: () => commandBar.open({ page: 'appearance_settings' }),
     },
     {
-      show: true,
+      show: props.canOrganize,
       showOnCustomBrandedInstance: true,
       label: t('NAV_HUB.ORGANIZE.OPEN'),
       icon: 'i-lucide-sliders-horizontal',

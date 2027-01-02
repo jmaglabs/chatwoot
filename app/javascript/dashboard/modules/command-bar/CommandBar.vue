@@ -5,6 +5,7 @@ import { useRoute } from 'vue-router';
 import { useStore, useMapGetter } from 'dashboard/composables/store';
 import { useTrack } from 'dashboard/composables';
 import { useKeyboardEvents } from 'dashboard/composables/useKeyboardEvents';
+import { useSystems } from 'dashboard/composables/useSystems';
 import { CommandBar, createFrecency, useCommandBar } from '@chatwoot/jumpbar';
 import ConversationResolveAttributesModal from 'dashboard/components-next/ConversationWorkflow/ConversationResolveAttributesModal.vue';
 import { COMMAND_BAR_EVENTS } from 'dashboard/helper/AnalyticsHelper/events';
@@ -50,6 +51,7 @@ const selectedConversationIds = useMapGetter(
 );
 const accountId = useMapGetter('getCurrentAccountId');
 const isRTL = useMapGetter('accounts/isRTL');
+const { hasChat } = useSystems();
 
 const { goToCommands } = useGoToCommands(toRef(props, 'isPaywalled'));
 const { appearanceCommands } = useAppearanceCommands();
@@ -121,6 +123,13 @@ const sources = computed(() => {
   ];
   if (props.isPaywalled) return general;
 
+  const personal = [
+    { id: 'account', commands: () => accountCommands.value },
+    { id: 'help', commands: () => helpCommands.value },
+  ];
+  // Conversations, contacts and their searches belong to the Chat system.
+  if (!hasChat.value) return [...general, ...personal];
+
   return [
     { id: 'conversation', commands: () => conversationCommands.value },
     { id: 'snooze', commands: snoozeCommands },
@@ -130,8 +139,7 @@ const sources = computed(() => {
     { id: 'macros', commands: () => macroCommands.value },
     { id: 'canned', commands: () => cannedResponseCommands.value },
     ...general,
-    { id: 'account', commands: () => accountCommands.value },
-    { id: 'help', commands: () => helpCommands.value },
+    ...personal,
     {
       id: 'snooze_suggestions',
       minQuery: 1,
