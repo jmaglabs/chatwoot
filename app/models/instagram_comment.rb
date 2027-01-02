@@ -79,13 +79,17 @@ class InstagramComment < ApplicationRecord
   scope :on_instagram, -> { where(inbox_id: Inbox.where(channel_type: 'Channel::Instagram').select(:id)) }
   scope :awaiting_reply, -> { kept.where(from_me: false, hidden: false, answered_at: nil) }
   # Waiting for a person: the AI (of "Responder todos com IA" or of an automation) left it to the team.
-  scope :needs_person, lambda {
-    awaiting_reply.where(
-      '(instagram_comments.ai_note IS NOT NULL AND (instagram_comments.ai_note <> ? OR instagram_comments.ai_tried_at < ?)) ' \
-      'OR instagram_comments.id IN (?)',
-      AI_WORKING, AI_WORKING_TIMEOUT.ago, InstagramCommentAutomationRun.left_for_team.select(:instagram_comment_id)
+  scope :needs_person, -> { awaiting_reply.where(left_to_person) }
+
+  # What tells, among the comments that wait, the ones of `needs_person`: as a condition, for who counts them next to
+  # the others in one reading. The automation is asked per comment, which stays quick however many runs there are.
+  def self.left_to_person
+    run = InstagramCommentAutomationRun.left_for_team.where('instagram_comment_automation_runs.instagram_comment_id = instagram_comments.id')
+    sanitize_sql_array(
+      ['((instagram_comments.ai_note IS NOT NULL AND (instagram_comments.ai_note <> ? OR instagram_comments.ai_tried_at < ?)) OR EXISTS (?))',
+       AI_WORKING, AI_WORKING_TIMEOUT.ago, run.select('1')]
     )
-  }
+  end
 
   # The threads with at least one comment of the given relation.
   def self.threads_with(comments)

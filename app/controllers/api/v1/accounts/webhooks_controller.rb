@@ -1,4 +1,6 @@
 class Api::V1::Accounts::WebhooksController < Api::V1::Accounts::BaseController
+  # A setting of the company, whatever the system.
+  account_system :any
   before_action :check_authorization
   requires_account_module :api_and_webhooks
   before_action :fetch_webhook, only: [:update, :destroy]

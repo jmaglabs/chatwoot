@@ -35,7 +35,7 @@ RSpec.describe AccountSystems do
 
     it 'follows the names of the events the social media models send' do
       expect(described_class::EVENT_SYSTEMS).to eq(InstagramComment::CABLE_EVENT => 'social', GoogleBusinessReview::CABLE_EVENT => 'social')
-      expect(described_class::SHARED_EVENTS).to eq([Events::Types::ACCOUNT_CACHE_INVALIDATED])
+      expect(described_class::SHARED_EVENTS).to eq([Events::Types::ACCOUNT_CACHE_INVALIDATED, CrmAiBudgetAlert::CABLE_EVENT])
     end
   end
 
@@ -66,7 +66,9 @@ RSpec.describe AccountSystems do
     end
 
     it 'keeps everyone in what every system needs' do
-      expect(described_class.cable_tokens(tokens, Events::Types::ACCOUNT_CACHE_INVALIDATED, account.id)).to eq(tokens)
+      described_class::SHARED_EVENTS.each do |event|
+        expect(described_class.cable_tokens(tokens, event, account.id)).to eq(tokens)
+      end
     end
 
     it 'goes by the systems the person has in the account of the event' do

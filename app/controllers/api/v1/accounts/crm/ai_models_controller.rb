@@ -7,6 +7,8 @@
 #   Chat prices in USD per 1M tokens, video prices in USD per second. error_code 'unavailable' when
 #   OpenRouter did not answer and no list is kept.
 class Api::V1::Accounts::Crm::AiModelsController < Api::V1::Accounts::Crm::BaseController
+  # The AI of the account (keys, main AI, budget and usage) serves every system.
+  account_system :any
   requires_account_module :ai_agents
 
   def index

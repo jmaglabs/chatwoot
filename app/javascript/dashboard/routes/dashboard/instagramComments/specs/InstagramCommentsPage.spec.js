@@ -253,6 +253,23 @@ describe('InstagramCommentsPage', () => {
     );
   });
 
+  it.each(['awaiting', 'suggested'])(
+    'opens on the list the address asks for (%s)',
+    async asked => {
+      await mountPage({ post: 'all', filter: asked });
+      expect(InstagramCommentsAPI.get).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filter: asked })
+      );
+    }
+  );
+
+  it('opens on every comment when the address asks for a list it does not know', async () => {
+    await mountPage({ post: 'all', filter: 'hidden' });
+    expect(InstagramCommentsAPI.get).toHaveBeenLastCalledWith(
+      expect.objectContaining({ filter: undefined })
+    );
+  });
+
   it('shows the kept posts with the ones read from Instagram, newest first', async () => {
     await mountPage();
     const posts = allByTest('instagram-post').map(item => item.text());

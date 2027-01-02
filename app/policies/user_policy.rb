@@ -1,6 +1,7 @@
 class UserPolicy < ApplicationPolicy
+  # The people of the account: everyone in the Chat lists them; in the other systems, who manages the teams.
   def index?
-    true
+    chat_or_allowed?('team_manage')
   end
 
   def create?

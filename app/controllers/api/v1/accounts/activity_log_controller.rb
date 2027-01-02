@@ -10,6 +10,8 @@ class Api::V1::Accounts::ActivityLogController < Api::V1::Accounts::BaseControll
   DEFAULT_DAYS = 30
   MAX_DAYS = 366
 
+  # The record of the whole account, whatever the system.
+  account_system :any
   before_action :check_admin_authorization?
 
   def show

@@ -65,6 +65,23 @@ RSpec.describe Crm::AiTeam::Catalog do
     expect(described_class.allowed?(nil, 'analyst')).to be(false)
   end
 
+  it 'keeps for every system the agents of the Cérebro, and the others for who has the Chat' do
+    expect(described_class.shared_kinds).to eq(%w[trainer curator auditor])
+    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.within_reach?(account_user(agent), kind) }).to eq(CrmAiTeamAgent::KINDS)
+
+    role = create(:custom_role, account: account, permissions: %w[conversation_manage report_manage ai_agent_manage])
+    account_user(agent).update!(custom_role: role, systems: %w[social])
+    expect(CrmAiTeamAgent::KINDS.select { |kind| described_class.within_reach?(account_user(agent), kind) }).to eq(%w[trainer curator auditor])
+    expect(%w[analyst builder curator].map { |kind| described_class.allowed?(account_user(agent), kind) }).to eq([false, false, false])
+
+    account_user(agent).update!(systems: %w[chat])
+    expect(%w[analyst builder curator].map { |kind| described_class.allowed?(account_user(agent), kind) }).to eq([true, true, false])
+
+    # An administrator has every system.
+    account_user(admin).update!(systems: %w[social])
+    expect(CrmAiTeamAgent::KINDS.map { |kind| described_class.allowed?(account_user(admin), kind) }).to all(be(true))
+  end
+
   it 'asks the Organizador for seeing and editing contacts' do
     role = create(:custom_role, account: account, permissions: %w[conversation_manage contact_edit])
     account_user(agent).update!(custom_role: role)

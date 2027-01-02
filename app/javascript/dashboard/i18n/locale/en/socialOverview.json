@@ -1,0 +1,249 @@
+{
+  "SOCIAL_OVERVIEW": {
+    "DESCRIPTION": "Overview of the connected networks: what needs you now, the numbers of the period and the way to each area.",
+    "LOADING": "Loading the overview",
+    "ERROR": {
+      "TEXT": "Could not load the overview. The areas keep working.",
+      "RETRY": "Try again"
+    },
+    "AREAS": "Areas",
+    "PART": "{name}: {count}",
+    "NOW": {
+      "TITLE": "Needs you now",
+      "CLEAR": "Nothing is waiting for you right now.",
+      "ITEMS": {
+        "FAILED_POSTS": "failed post | failed posts",
+        "FAILED_STORIES": "failed story | failed stories",
+        "RECONNECT": "connection to reconnect | connections to reconnect",
+        "COMMENTS_FOR_TEAM": "comment the AI left to the team | comments the AI left to the team",
+        "COMMENTS_AWAITING": "unanswered comment | unanswered comments",
+        "COMMENTS_TO_APPROVE": "AI reply to a comment waiting for approval | AI replies to comments waiting for approval",
+        "REVIEWS_AWAITING": "Google review without a reply | Google reviews without a reply",
+        "REVIEWS_SUGGESTED": "suggested reply to a review waiting for approval | suggested replies to reviews waiting for approval"
+      },
+      "UPCOMING": {
+        "TITLE": "Going out next",
+        "NOW": "Going out now",
+        "POST": "Post",
+        "STORY": "Story",
+        "NO_CAPTION": "No caption",
+        "POSTS": "See the scheduled posts ({count})",
+        "STORIES": "See the scheduled stories ({count})"
+      }
+    },
+    "PERIOD": {
+      "TITLE": "Numbers of the period",
+      "RANGE": "From {from} to {to}, compared with the {days} days before.",
+      "PICK": "Period"
+    },
+    "CHANGE": {
+      "UP": "{percent} more than in the {days} days before",
+      "DOWN": "{percent} less than in the {days} days before",
+      "MORE": "More than in the {days} days before",
+      "LESS": "Less than in the {days} days before",
+      "SAME": "The same as in the {days} days before",
+      "BEFORE": "Before: {value}"
+    },
+    "CHART": {
+      "TABLE": "See the numbers in a table",
+      "DAY": "Day",
+      "WEEK": "Week",
+      "TOTAL": "Total"
+    },
+    "SOCIAL": {
+      "TITLE": "Posts and comments",
+      "HINT": "Posts that went out on the connected profiles, made here or in the apps of the networks. Their numbers are read from the networks every few hours.",
+      "OPEN": "Open the comments",
+      "EMPTY": "No posts and no comments in this period.",
+      "STATS": {
+        "PUBLISHED": "Posts published",
+        "ENGAGEMENT": "Likes and comments",
+        "ENGAGEMENT_HINT": "{likes} and {comments} on the posts of the period.",
+        "LIKES_PARTIAL": "Likes counted on {known} of {total} posts.",
+        "RECEIVED": "Comments received",
+        "ANSWERED": "Comments answered",
+        "ANSWERED_HINT": "{answered} of {received}",
+        "RESPONSE_TIME": "Time to answer",
+        "RESPONSE_TIME_HINT": "Half of the answers came within this time."
+      },
+      "COMMENTS_CHART": {
+        "DAY": "Comments per day",
+        "WEEK": "Comments per week",
+        "ANSWERED": "Answered",
+        "UNANSWERED": "Without an answer",
+        "PEAK": "Most comments: {when} ({value})."
+      },
+      "POSTS_CHART": {
+        "DAY": "Posts per day",
+        "WEEK": "Posts per week",
+        "PEAK": "Most posts: {when} ({value})."
+      },
+      "HOURS": {
+        "TITLE": "When people comment",
+        "PEAK": "Busiest time: {weekday}, from {from} to {to}.",
+        "ZONE": "Each square adds up {hours} hours from the time shown, in the time zone of the account.",
+        "HOUR": "{hour}h",
+        "COMMENTS": "{count} comment | {count} comments",
+        "LESS": "Less",
+        "MORE": "More"
+      },
+      "ANSWERED_BY": {
+        "TITLE": "Who answered",
+        "TEAM": "Team",
+        "AUTOMATION": "Automations",
+        "AI": "AI",
+        "HINT": "The answers of the team include the ones written in the apps of the networks."
+      },
+      "TOP": {
+        "TITLE": "Posts with the most likes and comments",
+        "OPEN": "View comments",
+        "NO_CAPTION": "Post without a caption"
+      }
+    },
+    "GOOGLE": {
+      "TITLE": "Google Business",
+      "OPEN": "Open the reviews",
+      "EMPTY": "No Google review yet.",
+      "STATS": {
+        "RATING": "Rating on Google",
+        "RATING_HINT": "From {count} review | From {count} reviews",
+        "NEW": "New reviews",
+        "AVERAGE": "Average of the new ones",
+        "REPLIED": "New reviews replied",
+        "REPLIED_HINT": "{replied} of {total}",
+        "RESPONSE_TIME": "Time to reply",
+        "RESPONSE_TIME_HINT": "Half of the replies came within this time."
+      },
+      "BY_RATING": {
+        "TITLE": "New reviews by rating",
+        "EMPTY": "No new reviews in this period."
+      },
+      "LATEST": {
+        "TITLE": "Latest reviews",
+        "ANONYMOUS": "Anonymous customer",
+        "AWAITING": "No reply",
+        "REPLIED": "Replied",
+        "REPLY": "Reply",
+        "NO_COMMENT": "Rating without a comment"
+      }
+    },
+    "ADS": {
+      "TITLE": "Ads",
+      "OPEN": "Open the ads report",
+      "ONLY_CONVERSATIONS": "No ad account is connected, so only the conversations that came from ads appear here.",
+      "CURRENCIES": "Values in {currency}. The ad accounts in other currencies ({others}) are in the ads report.",
+      "STATS": {
+        "CONVERSATIONS": "Conversations from ads",
+        "SPEND": "Spend",
+        "IMPRESSIONS": "Impressions",
+        "CLICKS": "Clicks",
+        "COST": "Cost per conversation",
+        "COST_HINT": "Spend divided by the conversation that came from these ad accounts. | Spend divided by the {count} conversations that came from these ad accounts."
+      },
+      "SPEND_CHART": {
+        "DAY": "Spend per day",
+        "WEEK": "Spend per week",
+        "SERIES": "Spend",
+        "PEAK": "Highest spend: {when} ({value})."
+      },
+      "CONVERSATIONS_CHART": {
+        "DAY": "Conversations from ads per day",
+        "WEEK": "Conversations from ads per week",
+        "SERIES": "Conversations",
+        "PEAK": "Most conversations: {when} ({value})."
+      }
+    },
+    "AUTOMATIONS": {
+      "TITLE": "Comment automations",
+      "OPEN": "Open the automations",
+      "ACTIVE": "{active} of {total} turned on",
+      "EMPTY": "No automation ran in this period.",
+      "STATS": {
+        "RUNS": "Comments that started an automation",
+        "DIRECTS": "Private messages sent",
+        "PUBLIC_REPLIES": "Public replies",
+        "CONVERSATIONS": "Conversations opened",
+        "FAILED": "Failures"
+      },
+      "TOP": {
+        "TITLE": "Automations that ran the most"
+      }
+    },
+    "MADE": {
+      "TITLE": "Made here",
+      "HINT": "What went out through this system in the period, and what is stored in it.",
+      "OPEN": "Open the posts",
+      "EMPTY": "Nothing went out from here in this period.",
+      "STATS": {
+        "POSTS": "Posts made here",
+        "STORIES": "Stories made here",
+        "STORY_RULES": "Automatic stories turned on",
+        "STORY_RULES_VALUE": "{active} of {total}",
+        "DRAFTS": "Drafts",
+        "FILES": "Files in the library"
+      }
+    },
+    "NEXT_STEPS": {
+      "TITLE": "Next steps",
+      "FIRST_POST": {
+        "TITLE": "Schedule the first post",
+        "TEXT": "Write once and send it to the connected networks at the time you choose.",
+        "ACTION": "Create a post"
+      },
+      "STORY_RULE": {
+        "TITLE": "Let stories go out on their own",
+        "TEXT": "Pick the days and the times and the stories are published for you.",
+        "ACTION": "Create an automatic story"
+      },
+      "AUTOMATION": {
+        "TITLE": "Answer comments automatically",
+        "TEXT": "Send a private message, a public reply or both to whoever comments on your posts.",
+        "ACTION": "Create an automation"
+      },
+      "LIBRARY": {
+        "TITLE": "Keep photos and videos ready",
+        "TEXT": "Store them in collections and use them in posts and stories.",
+        "ACTION": "Open the library"
+      }
+    },
+    "CONNECTIONS": {
+      "TITLE": "Connections",
+      "OK": "Connected",
+      "RECONNECT": "Needs to reconnect",
+      "OPEN": "Open the connection",
+      "ASK_ADMIN": "Ask an administrator to reconnect it.",
+      "EMPTY": {
+        "TITLE": "No connected profile for you yet",
+        "TEXT": "Connect a network to see here what needs you and its numbers.",
+        "ASK_ADMIN": "Ask an administrator to connect a network or to add you to an inbox that is already connected."
+      },
+      "KINDS": {
+        "INSTAGRAM": "Instagram",
+        "FACEBOOK": "Facebook Page",
+        "GOOGLE": "Google Business Profile",
+        "META_ADS": "Meta ad account",
+        "GOOGLE_ADS": "Google ad account"
+      },
+      "MISSING": {
+        "TITLE": "You can also connect",
+        "INSTAGRAM": {
+          "TEXT": "Instagram: comments, posts and stories in one place.",
+          "ACTION": "Connect Instagram"
+        },
+        "FACEBOOK": {
+          "TEXT": "Facebook Page: the comments and the posts of the Page.",
+          "ACTION": "Connect a Page"
+        },
+        "GOOGLE": {
+          "TEXT": "Google Business Profile: reviews, posts and numbers of the profile.",
+          "ACTION": "Connect Google"
+        },
+        "ADS": {
+          "TEXT": "Ad account: spend, clicks and cost per conversation.",
+          "META": "Connect Meta Ads",
+          "GOOGLE": "Connect Google Ads"
+        }
+      }
+    }
+  }
+}
