@@ -15,6 +15,30 @@ found = Set.new
 
 add = ->(path) { found << path if File.file?(path) }
 
+# Ver a regra em `backend`. O primeiro spec roda os exemplos de spec/models/concerns/liquidable_shared.rb.
+MESSAGE_TEXT_FILES = %r{\A(?:app/models/concerns/(?:liquidable|machine_written_text|message_template_preview)|
+                           spec/models/concerns/liquidable_shared|
+                           app/builders/messages/message_builder|
+                           app/services/whatsapp/(?:template_content_renderer|template_preview|populate_template_parameters)_service
+                       )\.rb\z}x
+MESSAGE_TEXT_SPECS = %w[
+  spec/models/message_spec.rb
+  spec/models/concerns/message_template_preview_spec.rb
+  spec/builders/messages/message_builder_spec.rb
+  spec/controllers/api/v1/accounts/conversations/messages_controller_spec.rb
+  spec/controllers/api/v1/accounts/conversations_controller_spec.rb
+  spec/jobs/crm/outbound_delivery_job_spec.rb
+  spec/lib/integrations/dialogflow/processor_service_spec.rb
+  spec/services/automation_rules/action_service_spec.rb
+  spec/services/crm/ai_reply_text_spec.rb
+  spec/services/crm/ai_team/qualifier/first_contact_spec.rb
+  spec/services/crm/chatbots/media_spec.rb
+  spec/services/crm/outbound_spec.rb
+  spec/services/whatsapp/send_on_whatsapp_service_spec.rb
+  spec/services/whatsapp/template_content_renderer_service_spec.rb
+  spec/services/whatsapp/voice_calls/outbound_spec.rb
+].freeze
+
 backend = lambda do |path|
   add.call('spec/migrations/create_conversation_reminders_spec.rb') if path == 'db/schema.rb' || path.end_with?('_create_conversation_reminders.rb')
 
@@ -25,6 +49,10 @@ backend = lambda do |path|
   if path.start_with?('app/services/crm/outbound') || path == 'app/jobs/crm/outbound_delivery_job.rb'
     Dir.glob('spec/{services,jobs}/crm/{outbound*_spec.rb,{outbound,send_stop,followups,campaigns}/**/*_spec.rb}').each { |spec| add.call(spec) }
   end
+
+  # O texto de toda mensagem passa por aqui (variáveis, modelo de WhatsApp e sua cópia, texto escrito por
+  # máquina): pessoa, automação, chatbot, fila do CRM, robô e IA dependem destes arquivos.
+  MESSAGE_TEXT_SPECS.each { |spec| add.call(spec) } if path.match?(MESSAGE_TEXT_FILES)
 
   # Toda rota tem de estar na referência da API (/api-reference) ou registrada com o motivo.
   if path.match?(%r{\A(swagger/|config/routes\.rb|app/controllers/|app/policies/|app/services/api_reference/|lib/tasks/swagger\.rake)})
