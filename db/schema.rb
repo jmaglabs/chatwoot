@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.1].define(version: 2027_03_30_100000) do
+ActiveRecord::Schema[7.1].define(version: 2027_03_31_100000) do
   # These extensions should be enabled to support this database
   enable_extension "pg_stat_statements"
   enable_extension "pg_trgm"
@@ -3077,6 +3077,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_30_100000) do
     t.datetime "updated_at", null: false
     t.boolean "replied_by_ai", default: false, null: false
     t.index ["account_id", "review_updated_at"], name: "idx_on_account_id_review_updated_at_c50dbdcea5"
+    t.index ["account_id", "reviewed_at"], name: "index_google_business_reviews_on_account_id_and_reviewed_at"
     t.index ["google_business_profile_id", "external_id"], name: "index_google_business_reviews_on_profile_and_external_id", unique: true
     t.index ["replied_by_id"], name: "index_google_business_reviews_on_replied_by_id"
     t.index ["synced_at"], name: "index_google_business_reviews_on_synced_at"
@@ -3196,11 +3197,13 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_30_100000) do
     t.text "ai_reply"
     t.boolean "needs_approval", default: false, null: false
     t.bigint "approved_by_id"
+    t.index ["account_id", "instagram_comment_id"], name: "index_instagram_automation_runs_to_approve", where: "((finished_at IS NULL) AND needs_approval)"
     t.index ["account_id"], name: "index_instagram_comment_automation_runs_on_account_id"
     t.index ["approved_by_id"], name: "index_instagram_comment_automation_runs_on_approved_by_id"
     t.index ["automation_id", "created_at"], name: "index_instagram_automation_runs_on_created_at"
     t.index ["automation_id", "person_external_id"], name: "index_instagram_automation_runs_on_person"
     t.index ["conversation_id"], name: "index_instagram_comment_automation_runs_on_conversation_id"
+    t.index ["error_code", "instagram_comment_id"], name: "index_instagram_automation_runs_on_error_code", where: "((finished_at IS NOT NULL) AND (error_code IS NOT NULL))"
     t.index ["instagram_comment_id"], name: "idx_on_instagram_comment_id_4724093f01", unique: true
   end
 
@@ -3256,6 +3259,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_30_100000) do
     t.text "permalink"
     t.index ["account_id"], name: "index_instagram_comments_on_account_id"
     t.index ["conversation_id"], name: "index_instagram_comments_on_conversation_id"
+    t.index ["inbox_id", "commented_at"], name: "index_instagram_comments_on_inbox_id_and_commented_at"
     t.index ["inbox_id", "external_id"], name: "index_instagram_comments_on_inbox_id_and_external_id", unique: true
     t.index ["inbox_id", "instagram_post_id"], name: "index_instagram_comments_awaiting_reply", where: "((NOT from_me) AND (answered_at IS NULL))"
     t.index ["inbox_id", "last_activity_at"], name: "index_instagram_comments_on_threads", where: "(parent_external_id IS NULL)"

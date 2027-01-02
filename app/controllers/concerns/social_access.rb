@@ -15,6 +15,23 @@ module SocialAccess
     end
   end
 
+  # The posts made here whose networks are all among these inboxes and profiles of Google.
+  def self.publications(account, inboxes, google_profiles)
+    # Asked per post, so that the networks of the posts of the other accounts are never read.
+    targets = SocialPublicationTarget.where('social_publication_targets.publication_id = social_publications.id')
+    # Without the first condition a profile of Google, that is no inbox, would be in here when there are no inboxes at all.
+    others = targets.where.not(inbox_id: nil).where.not(inbox_id: inboxes.select(:id))
+    others = others.or(targets.to_google.where.not(google_business_profile_id: google_profiles.select(:id)))
+    account.social_publications.where.not(others.arel.exists)
+  end
+
+  # The profiles of Google the person posts to.
+  def self.google_profiles(account, account_user)
+    return GoogleBusinessProfile.none unless account_user&.administrator?
+
+    GoogleBusinessProfile.where(account_id: account.id)
+  end
+
   private
 
   # A profile of Google is enough to post, without Instagram nor Facebook.
@@ -24,16 +41,11 @@ module SocialAccess
 
   # The posts made here whose networks the person works with, all of them.
   def social_publications
-    # Without the first condition a profile of Google, that is no inbox, would be in here when there are no inboxes at all.
-    others = SocialPublicationTarget.where.not(inbox_id: nil).where.not(inbox_id: social_inboxes.select(:id))
-    others = others.or(SocialPublicationTarget.to_google.where.not(google_business_profile_id: social_google_profiles.select(:id)))
-    Current.account.social_publications.where.not(id: others.select(:publication_id))
+    SocialAccess.publications(Current.account, social_inboxes, social_google_profiles)
   end
 
   def social_google_profiles
-    return GoogleBusinessProfile.none unless Current.account_user&.administrator?
-
-    GoogleBusinessProfile.where(account_id: Current.account.id)
+    SocialAccess.google_profiles(Current.account, Current.account_user)
   end
 
   def google_profiles_payload

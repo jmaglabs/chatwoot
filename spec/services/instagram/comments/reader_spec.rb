@@ -30,6 +30,17 @@ RSpec.describe Instagram::Comments::Reader do
     expect(inbox.instagram_posts.count).to eq(1)
   end
 
+  it 'may leave the comments nobody read yet to who opens the post, reading again only the ones already read' do
+    read = create(:instagram_post, inbox: inbox, external_id: 'm1', comments_count: 2, comments_synced_at: 1.hour.ago)
+    stub_media(media.merge(comments_count: 3), media.merge(id: 'm2', comments_count: 5))
+
+    posts, = reader.posts(follow: false)
+
+    expect(posts.map(&:comments_count)).to eq([3, 5])
+    expect(Instagram::ReadCommentsJob).to have_been_enqueued.once.with(read)
+    expect(inbox.instagram_posts.find_by(external_id: 'm2').comments_synced_at).to be_nil
+  end
+
   it 'reads the threads and knows which ones the account already answered' do
     post = create(:instagram_post, inbox: inbox, external_id: 'm1')
     old_question = { id: 'c1', text: 'Tem azul?', username: 'ana', timestamp: '2026-12-20T10:00:00+0000', hidden: false, like_count: 3,

@@ -32,8 +32,11 @@ const REFRESH_DELAY = 1000;
 const { t } = useI18n();
 const route = useRoute();
 
-// The address may ask for what waits for a person (the notice of "Responder todos com IA").
-const asked = () => (route.query.filter === 'needs_you' ? 'needs_you' : '');
+// The address may ask for one of the lists that wait for a person (the notice
+// of "Responder todos com IA" and the overview of the social networks).
+const ASKED = ['awaiting', 'needs_you', 'suggested'];
+const asked = () =>
+  ASKED.includes(route.query.filter) ? route.query.filter : '';
 const filter = ref(asked());
 watch(
   () => route.query.filter,
