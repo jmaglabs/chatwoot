@@ -1,6 +1,8 @@
 import {
   formatSyncAgo,
   formatSyncTime,
+  inboxSyncProblem,
+  syncNextAttempt,
   syncReasonKey,
   syncedAccounts,
 } from '../syncStatus';
@@ -39,6 +41,34 @@ describe('webmail sync status helpers', () => {
     expect(syncReasonKey('auth')).toBe('WEBMAIL.SYNC.REASONS.AUTH');
     expect(syncReasonKey('ssl')).toBe('WEBMAIL.SYNC.REASONS.SSL');
     expect(syncReasonKey('<script>')).toBe('WEBMAIL.SYNC.REASONS.UNKNOWN');
+  });
+
+  it('tells the next attempt only while it is still to come', () => {
+    const later = toUnix('2026-12-16T14:19:00Z');
+    expect(syncNextAttempt({ next_attempt_at: later }, now)).toBe(later);
+    expect(
+      syncNextAttempt({ next_attempt_at: toUnix('2026-12-16T14:00:00Z') }, now)
+    ).toBeNull();
+    expect(syncNextAttempt({ next_attempt_at: null }, now)).toBeNull();
+    expect(syncNextAttempt(undefined, now)).toBeNull();
+  });
+
+  it('reads the email fetch that keeps failing from the inbox', () => {
+    expect(inboxSyncProblem({ imap_sync_error: 'server' })).toBe('server');
+    expect(inboxSyncProblem({ imap_sync_error: null })).toBe('');
+    expect(inboxSyncProblem({})).toBe('');
+    expect(inboxSyncProblem(undefined)).toBe('');
+  });
+
+  it('takes a pending new sign in only from an inbox that still waits for it', () => {
+    const waiting = {
+      imap_sync_error: 'reauthorization',
+      reauthorization_required: true,
+    };
+    expect(inboxSyncProblem(waiting)).toBe('reauthorization');
+    expect(
+      inboxSyncProblem({ ...waiting, reauthorization_required: false })
+    ).toBe('');
   });
 
   it('keeps only accounts that report a sync', () => {

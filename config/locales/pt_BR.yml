@@ -997,6 +997,8 @@ pt_BR:
       missing_content: 'Escreva uma mensagem ou anexe um arquivo.'
       remote_disabled: 'O recebimento de e-mails (IMAP) está desligado nesta conta.'
       remote_login_expired: 'O login desta conta de e-mail venceu. Reconecte a conta nas configurações da caixa de entrada.'
+      remote_login_refused: 'O provedor de e-mail recusou o login agora. Tente de novo em instantes. Se continuar, confira a senha ou conecte a conta de novo nas configurações da caixa de entrada.'
+      remote_busy: 'Há leituras demais desta conta de e-mail ao mesmo tempo. Tente de novo em instantes.'
       remote_unavailable: 'O provedor de e-mail não respondeu. Tente de novo em instantes.'
       remote_folder_missing: 'Esta pasta não existe mais no seu e-mail. Escolha outra pasta.'
       remote_message_missing: 'Este e-mail não está mais nesta pasta. Atualize a lista.'

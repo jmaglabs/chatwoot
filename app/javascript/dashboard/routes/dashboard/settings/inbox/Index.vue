@@ -16,6 +16,7 @@ import GoogleConnectionRow from '../googleBusiness/components/ConnectionRow.vue'
 import RemoveGoogleDialog from '../googleBusiness/components/RemoveDialog.vue';
 import { useGoogleConnections } from '../googleBusiness/useGoogleConnections';
 import { useInstagramAds } from './useInstagramAds';
+import { inboxSyncProblem } from '../../webmail/helpers/syncStatus';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
 import {
@@ -261,6 +262,17 @@ const openDelete = inbox => {
                   data-test-id="ads-blocked"
                 >
                   {{ $t('INBOX_MGMT.SOCIAL_CONNECTION.LIST_ADS_BLOCKED') }}
+                </router-link>
+                <router-link
+                  v-if="inboxSyncProblem(inbox)"
+                  :to="{
+                    name: 'settings_inbox_show',
+                    params: { inboxId: inbox.id },
+                  }"
+                  class="break-words text-label-small text-n-amber-12 hover:underline"
+                  data-test-id="email-sync-failing"
+                >
+                  {{ $t('INBOX_MGMT.EMAIL_SYNC.LIST_FAILING') }}
                 </router-link>
               </div>
             </div>

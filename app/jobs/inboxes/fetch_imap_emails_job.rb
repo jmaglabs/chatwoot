@@ -7,20 +7,20 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
     Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Job started for inbox #{channel.inbox.id}"
 
     return log_skipped_fetch(channel) unless should_fetch_email?(channel)
+    return if waiting_after_failures?(channel)
 
     fetch_mails_with_lock(channel, interval)
   rescue *ExceptionList::IMAP_EXCEPTIONS => e
     Rails.logger.error "Authorization error for email channel - #{channel.inbox.id} : #{e.message}"
     record_sync_failure(channel, e)
-  rescue IOError, OpenSSL::SSL::SSLError, Net::IMAP::NoResponseError, Net::IMAP::BadResponseError, Net::IMAP::InvalidResponseError,
-         Net::IMAP::ResponseParseError, Net::IMAP::ResponseReadError, Net::IMAP::ResponseTooLargeError => e
+  rescue IOError, OpenSSL::SSL::SSLError, Timeout::Error, Net::IMAP::NoResponseError, Net::IMAP::BadResponseError,
+         Net::IMAP::InvalidResponseError, Net::IMAP::ResponseParseError, Net::IMAP::ResponseReadError, Net::IMAP::ResponseTooLargeError => e
     Rails.logger.error "Error for email channel - #{channel.inbox.id} : #{e.message}"
     record_sync_failure(channel, e)
   rescue LockAcquisitionError
     Rails.logger.error "Lock failed for #{channel.inbox.id}"
   rescue StandardError => e
     handle_unexpected_error(e, channel)
-    record_sync_failure(channel, e)
   end
 
   private
@@ -33,6 +33,7 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
   def handle_unexpected_error(error, channel)
     Rails.logger.error "[IMAP::FETCH_EMAIL_SERVICE] Unexpected error for inbox #{channel.inbox.id} : #{error.class} - #{error.message}"
     ChatwootExceptionTracker.new(error, account: channel.account).capture_exception
+    record_sync_failure(channel, error)
   end
 
   def fetch_mails_with_lock(channel, interval)
@@ -54,10 +55,21 @@ class Inboxes::FetchImapEmailsJob < MutexApplicationJob
     if success
       Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Job completed for inbox #{inbox_id} in #{duration}s"
       Webmail::SyncStatus.record_success(channel.inbox)
+      # The authorization works: the errors counted before were passing ones.
+      channel.clear_authorization_errors
     else
       Rails.logger.error "[IMAP::FETCH_EMAIL_SERVICE] Job completed with authorization error for inbox #{inbox_id} in #{duration}s"
-      Webmail::SyncStatus.record_failure(channel.inbox, 'auth')
+      # The mail server was not reached: the count of authorization errors decides when to ask for a new sign in.
+      Webmail::SyncStatus.record_failure(channel.inbox, 'auth', wait: false)
     end
+  end
+
+  # After failed attempts the provider is left alone for a while: see Webmail::SyncStatus.
+  def waiting_after_failures?(channel)
+    return false unless Webmail::SyncStatus.backing_off?(channel.inbox)
+
+    Rails.logger.info "[IMAP::FETCH_EMAIL_SERVICE] Skipping fetch for #{channel.inbox.id} : waiting after failed attempts"
+    true
   end
 
   def log_deleted_inbox(channel)

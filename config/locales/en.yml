@@ -968,6 +968,8 @@ en:
       missing_content: 'Write a message or attach a file.'
       remote_disabled: 'Receiving emails (IMAP) is turned off for this account.'
       remote_login_expired: 'The sign-in of this email account expired. Reconnect the account in the inbox settings.'
+      remote_login_refused: 'The email provider refused the sign-in just now. Try again in a moment. If it keeps happening, check the password or connect the account again in the inbox settings.'
+      remote_busy: 'Too many readings of this email account at the same time. Try again in a moment.'
       remote_unavailable: 'The email provider did not answer. Try again in a moment.'
       remote_folder_missing: 'This folder no longer exists in your email. Choose another folder.'
       remote_message_missing: 'This email is no longer in this folder. Refresh the list.'

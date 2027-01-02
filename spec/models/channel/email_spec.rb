@@ -21,6 +21,28 @@ RSpec.describe Channel::Email do
     end
   end
 
+  describe 'a fetch that waits after failed attempts' do
+    let(:channel) { create(:channel_email, :imap_email) }
+
+    before { Webmail::SyncStatus.record_failure(channel.inbox, 'auth') }
+    after { Webmail::SyncStatus.clear(channel.inbox) }
+
+    it 'tries again right away when the IMAP settings change' do
+      expect { channel.update!(imap_password: 'new-password') }
+        .to change { Webmail::SyncStatus.backing_off?(channel.inbox) }.from(true).to(false)
+    end
+
+    it 'tries again right away when the account is connected again' do
+      expect { channel.update!(provider_config: { access_token: 'new-token' }) }
+        .to change { Webmail::SyncStatus.backing_off?(channel.inbox) }.from(true).to(false)
+    end
+
+    it 'keeps waiting when something else changes' do
+      expect { channel.update!(smtp_address: 'smtp.example.com') }
+        .not_to(change { Webmail::SyncStatus.backing_off?(channel.inbox) })
+    end
+  end
+
   it 'has a valid name' do
     expect(channel.name).to eq('Email')
   end

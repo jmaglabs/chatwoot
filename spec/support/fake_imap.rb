@@ -46,6 +46,10 @@ class FakeImap
     record(:login, *)
   end
 
+  def logout
+    record(:logout)
+  end
+
   def disconnect
     record(:disconnect)
   end
