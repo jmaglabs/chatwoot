@@ -17,6 +17,7 @@ import contactConversations from './modules/contactConversations';
 import contactLabels from './modules/contactLabels';
 import contactNotes from './modules/contactNotes';
 import contacts from './modules/contacts';
+import conversationActiveCount from './modules/conversationActiveCount';
 import conversationLabels from './modules/conversationLabels';
 import conversationLiveStatus from './modules/conversationLiveStatus';
 import conversationMetadata from './modules/conversationMetadata';
@@ -87,6 +88,7 @@ export default createStore({
     contactLabels,
     contactNotes,
     contacts,
+    conversationActiveCount,
     conversationLabels,
     conversationMetadata,
     conversationPage,

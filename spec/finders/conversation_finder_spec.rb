@@ -265,6 +265,23 @@ describe ConversationFinder do
       end
     end
 
+    # "Todas as conversas" on the menu shows this number.
+    context 'with the open and pending count' do
+      let(:params) { { status: 'active' } }
+
+      it 'counts them together, only what the list of the person shows' do
+        create(:conversation, account: account, inbox: inbox, status: 'pending')
+        create(:conversation, account: account, inbox: inbox, status: 'snoozed')
+        create(:conversation, account: account, inbox: inbox, group_chat: true)
+        email_inbox = create(:channel_email, account: account).inbox
+        create(:inbox_member, user: user_1, inbox: email_inbox)
+        create(:conversation, account: account, inbox: email_inbox)
+        create(:conversation, account: account, inbox: restricted_inbox)
+
+        expect(conversation_finder.perform_meta_only[:count][:all_count]).to eq(5)
+      end
+    end
+
     context 'with perform_meta_only' do
       let(:params) { { assignee_type: 'assigned' } }
 
