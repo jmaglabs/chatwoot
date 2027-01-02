@@ -18,7 +18,7 @@ class AgentBuilder
   # @param availability [String] the availability status of the user, defaults to 'offline' if not provided.
   # @param auto_offline [Boolean] the auto offline status of the user.
   # @param custom_role_id [Integer] a role of the account (CustomRole), or nil for the fixed role.
-  # @param systems [Array<String>] the systems the person opens (AccountSystems), or nil for all of them.
+  # @param systems [Array<String>] the systems the person opens (AccountSystems), or nil for the ones every new person gets.
   pattr_initialize [:email, { name: '' }, :inviter, :account, { role: :agent }, { availability: :offline }, { auto_offline: false },
                     { custom_role_id: nil }, { systems: nil }]
 

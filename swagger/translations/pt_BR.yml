@@ -851,8 +851,8 @@ texts:
   The custom role id of the agent: ID da função personalizada do agente
   The systems the agent opens in the account. An administrator has all of them.: Sistemas que o agente abre na conta. O administrador tem todos.
   The systems the user opens in the account. An administrator has all of them.: Sistemas que a pessoa abre na conta. O administrador tem todos.
-  ? The systems the agent opens in the account (chat, social). Without it, a new agent gets all of them and an existing one keeps theirs. Administrators always have all of them.
-  : Sistemas que o agente abre na conta (chat, social). Sem este campo, o agente novo recebe todos e o que já existe continua com os dele. O administrador sempre tem todos.
+  ? The systems the agent opens in the account (chat, social, links). Without it, a new agent gets chat and social and an existing one keeps theirs. Administrators always have all of them. The links system only exists in an installation with an address for the short links.
+  : Sistemas que o agente abre na conta (chat, social, links). Sem este campo, o agente novo recebe chat e social e o que já existe continua com os dele. O administrador sempre tem todos. O sistema links só existe em instalações com endereço de links curtos.
   The name of the inbox: Nome da caixa
   Website URL: Endereço do site
   Facebook Page ID associated with the inbox: ID da página do Facebook ligada à caixa

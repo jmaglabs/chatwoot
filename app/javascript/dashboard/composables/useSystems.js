@@ -24,6 +24,7 @@ export function useSystems() {
   const hasSystem = name => systems.value.includes(name);
   const hasChat = computed(() => hasSystem(SYSTEMS.CHAT));
   const hasSocial = computed(() => hasSystem(SYSTEMS.SOCIAL));
+  const hasLinks = computed(() => hasSystem(SYSTEMS.LINKS));
   const canSwitch = computed(() => systems.value.length > 1);
 
   // Whether the systems of the person open a resolved route.
@@ -32,7 +33,15 @@ export function useSystems() {
     return !system || hasSystem(system);
   };
 
-  return { systems, hasSystem, hasChat, hasSocial, canSwitch, opens };
+  return {
+    systems,
+    hasSystem,
+    hasChat,
+    hasSocial,
+    hasLinks,
+    canSwitch,
+    opens,
+  };
 }
 
 // The system whose menu is on the screen, and the way to the others.
@@ -54,6 +63,7 @@ export function useCurrentSystem() {
   );
   const isChatSystem = computed(() => currentSystem.value === SYSTEMS.CHAT);
   const isSocialSystem = computed(() => currentSystem.value === SYSTEMS.SOCIAL);
+  const isLinksSystem = computed(() => currentSystem.value === SYSTEMS.LINKS);
 
   const homeOf = system => frontendURL(systemHomePath(system, accountId.value));
 
@@ -79,6 +89,7 @@ export function useCurrentSystem() {
     currentSystem,
     isChatSystem,
     isSocialSystem,
+    isLinksSystem,
     lastUsedSystem,
     options,
     homeOf,

@@ -131,6 +131,7 @@ class Account < ApplicationRecord
   has_many :users, through: :account_users
   has_many :web_widgets, dependent: :destroy_async, class_name: '::Channel::WebWidget'
   has_many :webhooks, dependent: :destroy_async
+  has_many :short_links, dependent: :delete_all
   has_many :whatsapp_channels, dependent: :destroy_async, class_name: '::Channel::Whatsapp'
   has_many :working_hours, dependent: :destroy_async
 
@@ -145,6 +146,10 @@ class Account < ApplicationRecord
   after_create_commit :notify_creation
   after_update_commit :clear_unread_conversation_counts_cache, if: :saved_change_to_unread_counts_rule?
   after_update :resume_delayed_automations, if: -> { saved_change_to_feature_delayed_automations? && feature_delayed_automations? }
+  # Before the links go with the account: their endings never open the page of another one.
+  before_destroy(prepend: true) { ShortLink.retire_all(id) }
+  # The openings of those links leave after the account, in parts.
+  after_destroy_commit { ShortLinks::ForgetClicksJob.perform_later('account_id', id) }
   after_destroy :remove_account_sequences
 
   def agents

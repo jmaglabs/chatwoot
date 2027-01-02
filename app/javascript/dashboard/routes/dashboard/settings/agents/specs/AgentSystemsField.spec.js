@@ -1,13 +1,25 @@
 import { mount } from '@vue/test-utils';
 import { createI18n } from 'vue-i18n';
+import { createStore } from 'vuex';
 import ptBR from 'dashboard/i18n/locale/pt_BR/accountSystems.json';
 import AgentSystemsField from '../AgentSystemsField.vue';
 
-const mountField = props =>
+// `installed`: the systems of the administrator filling in the form, which
+// are the ones the installation has.
+const mountField = (props, { installed = ['chat', 'social'] } = {}) =>
   mount(AgentSystemsField, {
     props,
     global: {
       plugins: [
+        createStore({
+          getters: {
+            getCurrentUser: () => ({
+              id: 1,
+              accounts: [{ id: 1, systems: installed }],
+            }),
+            getCurrentAccountId: () => 1,
+          },
+        }),
         createI18n({
           legacy: false,
           locale: 'pt_BR',
@@ -16,6 +28,11 @@ const mountField = props =>
       ],
     },
   });
+
+const boxNames = wrapper =>
+  wrapper
+    .findAll('[data-agent-system]')
+    .map(item => item.attributes('data-agent-system'));
 
 const box = (wrapper, name) =>
   wrapper.get(`[data-agent-system="${name}"] input`);
@@ -35,6 +52,66 @@ describe('AgentSystemsField', () => {
     expect(box(wrapper, 'chat').element.checked).toBe(true);
     expect(box(wrapper, 'social').element.checked).toBe(true);
     expect(wrapper.find('[data-agent-systems-error]').exists()).toBe(false);
+  });
+
+  describe('short links', () => {
+    const ALL = ['chat', 'social', 'links'];
+
+    it('are not offered where the installation does not have them', () => {
+      const wrapper = mountField({ modelValue: ['chat', 'social'] });
+
+      expect(boxNames(wrapper)).toEqual(['chat', 'social']);
+      expect(wrapper.text()).not.toContain('Links curtos');
+    });
+
+    it('are offered, off, where the installation has them', () => {
+      const wrapper = mountField(
+        { modelValue: ['chat', 'social'] },
+        { installed: ALL }
+      );
+
+      expect(boxNames(wrapper)).toEqual(ALL);
+      expect(wrapper.text()).toContain('Links curtos');
+      expect(box(wrapper, 'links').element.checked).toBe(false);
+    });
+
+    it('are given last, whatever the order of the clicks', async () => {
+      const wrapper = mountField(
+        { modelValue: ['social'] },
+        { installed: ALL }
+      );
+
+      await box(wrapper, 'links').setValue(true);
+      expect(chosen(wrapper)).toEqual(['social', 'links']);
+
+      await wrapper.setProps({ modelValue: ['social', 'links'] });
+      await box(wrapper, 'chat').setValue(true);
+      expect(chosen(wrapper)).toEqual(ALL);
+    });
+
+    it('can be the only system of a person', async () => {
+      const wrapper = mountField(
+        { modelValue: ['chat', 'links'] },
+        { installed: ALL }
+      );
+
+      await box(wrapper, 'chat').setValue(false);
+
+      expect(chosen(wrapper)).toEqual(['links']);
+      expect(wrapper.find('[data-agent-systems-error]').exists()).toBe(false);
+    });
+
+    it('show as given to an administrator, locked', () => {
+      const wrapper = mountField(
+        { modelValue: ['chat'], isAdministrator: true },
+        { installed: ALL }
+      );
+
+      ALL.forEach(name => {
+        expect(box(wrapper, name).element.checked).toBe(true);
+        expect(box(wrapper, name).element.disabled).toBe(true);
+      });
+    });
   });
 
   it('marks only the systems the person has', () => {

@@ -34,6 +34,8 @@ RSpec.shared_context 'with the records of the API reference' do
     account.enable_features!(*AccountModules::DEFAULT_ON, 'article_version_history')
     [inbox, *channel_inboxes.values].uniq.each { |visible| create(:inbox_member, inbox: visible, user: agent) }
     create(:crm_funnel_member, funnel: funnel, user: agent)
+    # Every system the installation has: an administrator gives them to each person.
+    agent.account_users.find_by!(account: account).update!(systems: AccountSystems.available)
   end
 
   # rubocop:disable Metrics/AbcSize -- a plain list, one line per kind of record
@@ -48,7 +50,8 @@ RSpec.shared_context 'with the records of the API reference' do
       'canned_responses' => create(:canned_response, account: account).id, 'automation_rules' => create(:automation_rule, account: account).id,
       'custom_attribute_definitions' => create(:custom_attribute_definition, account: account).id,
       'campaigns' => create(:campaign, account: account).reload.display_id, 'data_exports' => create_data_export.id,
-      'whatsapp_flows' => create(:whatsapp_flow, inbox: whatsapp_inbox).id, 'contact_blacklist_entries' => blacklisted_contact_entry.id }
+      'whatsapp_flows' => create(:whatsapp_flow, inbox: whatsapp_inbox).id, 'contact_blacklist_entries' => blacklisted_contact_entry.id,
+      'short_links' => create(:short_link, account: account).id }
   end
 
   def conversation_records

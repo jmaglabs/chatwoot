@@ -164,6 +164,7 @@
       "systems": "os sistemas",
       "chat": "Chat",
       "social": "Redes sociais",
+      "links": "Links curtos",
       "unknown": "função desconhecida"
     },
     "ITEM": {
@@ -233,6 +234,7 @@
       "MACRO": "a macro",
       "NOTE": "uma nota do contato",
       "PORTAL": "a central de ajuda",
+      "SHORT_LINK": "o link curto",
       "SOCIAL_MEDIA_COLLECTION": "a pasta de arquivos",
       "SOCIAL_MEDIA_FILE": "o arquivo da biblioteca",
       "SOCIAL_PUBLICATION": "a postagem",
@@ -500,7 +502,15 @@
       "HOURS": "horário da semana",
       "SPECIAL_HOURS": "datas especiais",
       "PHOTOS": "fotos",
-      "SUBJECT": "assunto"
+      "SUBJECT": "assunto",
+      "DESTINATION_URL": "destino",
+      "EXPIRES_AT": "validade",
+      "MAX_CLICKS": "limite de cliques",
+      "UTM_SOURCE": "origem da campanha",
+      "UTM_MEDIUM": "meio da campanha",
+      "UTM_CAMPAIGN": "campanha",
+      "UTM_TERM": "termo da campanha",
+      "UTM_CONTENT": "conteúdo da campanha"
     }
   }
 }

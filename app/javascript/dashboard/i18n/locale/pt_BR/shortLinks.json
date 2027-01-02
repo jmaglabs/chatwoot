@@ -1,0 +1,203 @@
+{
+  "SHORT_LINKS": {
+    "MENU": {
+      "LINKS": "Links",
+      "REPORT": "Relatório",
+      "CAMPAIGNS": "Campanhas"
+    },
+    "STATES": {
+      "ON": "Ativo",
+      "OFF": "Desativado",
+      "EXPIRED": "Expirado",
+      "LIMIT_REACHED": "Limite atingido"
+    },
+    "CLICKS": "{count} clique | {count} cliques",
+    "CLICKS_OF": "{count} de {max} clique | {count} de {max} cliques",
+    "LIST": {
+      "TITLE": "Links curtos",
+      "DESCRIPTION": "Crie endereços curtos para divulgar e veja quantas vezes cada um foi aberto.",
+      "NEW": "Novo link",
+      "SEARCH": "Buscar por nome, final ou destino",
+      "FILTER": "Filtrar por situação",
+      "TABS": {
+        "ALL": "Todos",
+        "ON": "Ativos",
+        "OFF": "Desativados",
+        "EXPIRED": "Expirados",
+        "LIMIT_REACHED": "Limite atingido"
+      },
+      "SORT": {
+        "LABEL": "Ordem da lista",
+        "RECENT": "Mais recentes",
+        "CLICKS": "Mais cliques"
+      },
+      "CAMPAIGN_FILTER": "Campanha: {name}",
+      "CLEAR_CAMPAIGN": "Ver os links de todas as campanhas",
+      "LOAD_ERROR": "Não foi possível carregar os links.",
+      "EMPTY": {
+        "TITLE": "Nenhum link curto ainda",
+        "HINT": "Crie um link curto para divulgar um endereço e contar quantas vezes ele foi aberto."
+      },
+      "NOT_FOUND": "Nenhum link encontrado.",
+      "PAGE_INFO": "Mostrando {startItem} - {endItem} de {totalItems} link | Mostrando {startItem} - {endItem} de {totalItems} links",
+      "LIMIT": "Esta conta chegou ao limite de {max} links curtos. Apague os que não usa mais para criar outros.",
+      "OPENS": "Abre:",
+      "LAST_CLICK": "Último clique:",
+      "EXPIRES": "Vale até {date}",
+      "EXPIRED": "Expirou em {date}",
+      "CAMPAIGN": "Campanha: {name}",
+      "CAMPAIGN_LINKS": "Ver os links da campanha {name}",
+      "ACTIONS": {
+        "COPY": "Copiar",
+        "COPY_LINK": "Copiar o link {url}",
+        "QR": "QR code",
+        "CLICKS": "Ver cliques",
+        "EDIT": "Editar",
+        "TURN_OFF": "Desativar",
+        "TURN_ON": "Ativar",
+        "DELETE": "Apagar"
+      },
+      "COPIED": "Link copiado.",
+      "COPY_ERROR": "Não foi possível copiar. Selecione o link e copie pelo aparelho.",
+      "TURNED_ON": "Link ativado.",
+      "TURNED_OFF": "Link desativado. Ele não abre até ser ativado de novo.",
+      "ACTION_ERROR": "Não foi possível concluir. Tente de novo."
+    },
+    "FORM": {
+      "NEW_TITLE": "Novo link curto",
+      "EDIT_TITLE": "Editar link",
+      "DESTINATION": "Endereço de destino",
+      "DESTINATION_PLACEHOLDER": "https://www.exemplo.com/pagina",
+      "DESTINATION_HINT": "A página que o link curto abre.",
+      "DESTINATION_REQUIRED": "Informe o endereço que o link deve abrir.",
+      "NAME": "Nome (opcional)",
+      "NAME_PLACEHOLDER": "Ex.: Promoção de inverno",
+      "NAME_HINT": "Só a equipe vê. Ajuda a achar o link depois.",
+      "ENDING": "Final do link (opcional)",
+      "ENDING_PLACEHOLDER": "promocao-de-inverno",
+      "ENDING_HINT": "De 3 a 50 caracteres: letras sem acento, números, hífen ou sublinhado. Em branco, o sistema cria um final curto. Não dá para mudar depois.",
+      "ENDING_INVALID": "Use de 3 a 50 caracteres: letras sem acento, números, hífen ou sublinhado, começando e terminando com letra ou número.",
+      "ENDING_FIXED": "O final de um link não pode ser alterado. Para outro final, crie outro link.",
+      "ADDRESS": "Endereço do link:",
+      "EXPIRES": "Validade (opcional)",
+      "EXPIRES_HINT": "Depois dessa data e hora o link para de abrir. Em branco, ele não expira.",
+      "EXPIRES_CLEAR": "Tirar a validade",
+      "EXPIRES_PAST": "A validade precisa ser uma data e hora futuras.",
+      "MAX_CLICKS": "Limite de cliques (opcional)",
+      "MAX_CLICKS_PLACEHOLDER": "Ex.: 100",
+      "MAX_CLICKS_HINT": "O link para de abrir quando chegar a esse total de cliques. Prévias e robôs não contam. Em branco, não há limite.",
+      "MAX_CLICKS_SO_FAR": "Este link já tem {count} clique. | Este link já tem {count} cliques.",
+      "MAX_CLICKS_INVALID": "O limite precisa ser um número de 1 a {max}.",
+      "MAX_CLICKS_REACHED": "O limite precisa ser maior que os cliques que o link já tem.",
+      "CAMPAIGN": {
+        "OPEN": "Informar campanha",
+        "TITLE": "Campanha (opcional)",
+        "HINT": "Estas informações vão no endereço de destino, para a ferramenta que mede os acessos do seu site mostrar de onde veio cada visita. Os links com a mesma campanha aparecem juntos em Campanhas. Espaços e acentos são ajustados ao salvar.",
+        "NAME": "Campanha",
+        "NAME_PLACEHOLDER": "Ex.: promocao-de-inverno",
+        "SOURCE": "Origem",
+        "SOURCE_PLACEHOLDER": "Ex.: instagram, panfleto",
+        "MEDIUM": "Meio",
+        "MEDIUM_PLACEHOLDER": "Ex.: social, mensagem, impresso",
+        "TERM": "Termo",
+        "CONTENT": "Conteúdo",
+        "CODE": "No endereço: {code}"
+      },
+      "CREATE": "Criar link",
+      "SAVE": "Salvar",
+      "CANCEL": "Cancelar",
+      "SAVED": "Link salvo.",
+      "ERROR": "Não foi possível salvar o link. Tente de novo."
+    },
+    "SHARE": {
+      "TITLE": "Compartilhar link",
+      "CREATED_TITLE": "Link criado",
+      "OPENS": "Abre:",
+      "COPY": "Copiar link",
+      "QR_ALT": "QR code do link {url}",
+      "QR_ERROR": "Não foi possível gerar o QR code.",
+      "DOWNLOAD": "Baixar QR code",
+      "NOTE": "Quem lê o QR code abre este mesmo link, e a leitura entra na contagem de cliques.",
+      "CLOSE": "Fechar"
+    },
+    "DELETE": {
+      "TITLE": "Apagar este link?",
+      "DESCRIPTION": "O link {url} para de abrir e os cliques dele saem do relatório. Não dá para desfazer.",
+      "CONFIRM": "Apagar",
+      "CANCEL": "Cancelar",
+      "SUCCESS": "Link apagado."
+    },
+    "REPORT": {
+      "TITLE": "Relatório de cliques",
+      "DESCRIPTION": "Quantas vezes os links foram abertos, de onde vieram os cliques e em que aparelho.",
+      "PERIOD": "Período",
+      "DATES": "De {from} até {to}",
+      "ONE_LINK": "Link: {name}",
+      "ONE_CAMPAIGN": "Campanha: {name}",
+      "CLEAR_FILTER": "Ver todos os links",
+      "LOAD_ERROR": "Não foi possível carregar o relatório.",
+      "EMPTY": "Nenhum clique neste período.",
+      "CARDS": {
+        "TOTAL": "Cliques",
+        "AVERAGE": "Média por dia",
+        "BEST_DAY": "Melhor dia",
+        "NONE": "—"
+      },
+      "BY_DAY": "Cliques por dia",
+      "CLICKS": "Cliques",
+      "SOURCES": {
+        "TITLE": "De onde vieram",
+        "DIRECT": "Direto ou por aplicativo",
+        "NOTE": "“Direto ou por aplicativo” junta quem digitou o endereço, leu um QR code ou abriu por um aplicativo de mensagens: nesses casos a origem não é informada."
+      },
+      "DEVICES": {
+        "TITLE": "Aparelhos",
+        "MOBILE": "Celular",
+        "DESKTOP": "Computador",
+        "TABLET": "Tablet",
+        "OTHER": "Outro"
+      },
+      "TOP_LINKS": "Links mais abertos",
+      "TOP_CAMPAIGNS": "Campanhas",
+      "NOTE": "Robôs e as prévias que os aplicativos de mensagens geram ao receber um link não entram na contagem. O relatório não identifica quem clicou."
+    },
+    "CAMPAIGNS": {
+      "TITLE": "Campanhas",
+      "DESCRIPTION": "Os links agrupados pela campanha informada em cada um, com a soma dos cliques.",
+      "LOAD_ERROR": "Não foi possível carregar as campanhas.",
+      "EMPTY": {
+        "TITLE": "Nenhuma campanha ainda",
+        "HINT": "Ao criar ou editar um link, informe a campanha. Os links da mesma divulgação ficam juntos aqui, com a soma dos cliques."
+      },
+      "LINKS": "Links:",
+      "CLICKS": "Cliques:",
+      "LAST_CLICK": "Último clique:",
+      "NEVER": "Nenhum ainda",
+      "SEE_LINKS": "Ver links",
+      "SEE_LINKS_OF": "Ver os links da campanha {name}",
+      "SEE_REPORT": "Ver relatório",
+      "SEE_REPORT_OF": "Ver o relatório da campanha {name}"
+    },
+    "REPLY": {
+      "BUTTON": "Encurtar link",
+      "TITLE": "Encurtar link",
+      "DESCRIPTION": "Crie um link curto e coloque na mensagem. Os cliques aparecem em Links curtos.",
+      "DESTINATION": "Endereço de destino",
+      "DESTINATION_PLACEHOLDER": "https://www.exemplo.com/pagina",
+      "NAME": "Nome (opcional)",
+      "NAME_PLACEHOLDER": "Ex.: Promoção de inverno",
+      "SUBMIT": "Encurtar e inserir",
+      "CANCEL": "Cancelar",
+      "INSERTED": "Link curto inserido na mensagem.",
+      "ERROR": "Não foi possível encurtar o link. Tente de novo.",
+      "EXISTING": {
+        "TITLE": "Ou use um link já criado",
+        "SEARCH": "Buscar link ativo",
+        "INSERT": "Inserir",
+        "INSERT_LINK": "Inserir o link {url} na mensagem",
+        "EMPTY": "Nenhum link ativo encontrado.",
+        "LOAD_ERROR": "Não foi possível carregar os links."
+      }
+    }
+  }
+}

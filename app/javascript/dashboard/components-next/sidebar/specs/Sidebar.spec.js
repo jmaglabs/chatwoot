@@ -110,6 +110,9 @@ const ROUTES = {
   inbox_reports_index: REPORTS,
   label_reports_index: REPORTS,
   csat_reports: REPORTS,
+  short_links: EVERYONE,
+  short_links_report: EVERYONE,
+  short_links_campaigns: EVERYONE,
 };
 
 // Account resources (Super Admin > Recursos) gating a route.
@@ -149,7 +152,12 @@ const FLAGS = {
 // ones do (useSocialAccess, googleBusiness.routes).
 const isSocialScreen = name =>
   /^(social_|instagram_comment|google_business_)/.test(name);
-const systemOf = name => (isSocialScreen(name) ? { system: 'social' } : {});
+// The ones of the Short links system too (shortLinks.routes).
+const isLinksScreen = name => name.startsWith('short_links');
+const systemOf = name => {
+  if (isSocialScreen(name)) return { system: 'social' };
+  return isLinksScreen(name) ? { system: 'links' } : {};
+};
 
 const page = { template: '<div />' };
 const buildRouter = () =>
@@ -1156,7 +1164,7 @@ describe('Sidebar of the Social media system', () => {
       );
     });
 
-    it.each(['chat', 'social'])(
+    it.each(['chat', 'social', 'links'])(
       'offers no other system to who has only %s',
       async system => {
         const wrapper = await mountWithSlots({ systems: [system] });
@@ -1177,6 +1185,189 @@ describe('Sidebar of the Social media system', () => {
         false
       );
     });
+  });
+});
+
+// The short links are a third system, present only where the installation has
+// an address for them: no areas, its three screens on the rail.
+describe('Sidebar of the Short links system', () => {
+  const LINKS_HOME = '/app/accounts/1/short_links';
+  const EVERY_SYSTEM = ['chat', 'social', 'links'];
+  const SCREENS = [
+    'short-links',
+    'short-links-report',
+    'short-links-campaigns',
+  ];
+  const mountLinks = options =>
+    mountSidebar({ path: LINKS_HOME, systems: EVERY_SYSTEM, ...options });
+  const linkTo = name =>
+    expect.objectContaining({ name, params: { accountId: 1 } });
+
+  it('shows its three screens and nothing of the other systems', async () => {
+    const wrapper = await mountLinks({
+      googleReviews: true,
+      inboxes: [
+        { id: 4, channel_type: 'Channel::Instagram', reads_comments: true },
+      ],
+    });
+    const rail = railOf(wrapper).props();
+
+    expect(rail.areas).toEqual([]);
+    expect(rail.overview).toBeNull();
+    expect(rail.needsYou).toBeNull();
+    expect(rail.entries).toEqual([
+      {
+        key: 'short-links',
+        label: 'SHORT_LINKS.MENU.LINKS',
+        icon: 'i-lucide-link',
+        to: linkTo('short_links'),
+        count: 0,
+        isActive: true,
+      },
+      {
+        key: 'short-links-report',
+        label: 'SHORT_LINKS.MENU.REPORT',
+        icon: 'i-lucide-chart-column',
+        to: linkTo('short_links_report'),
+        count: 0,
+        isActive: false,
+      },
+      {
+        key: 'short-links-campaigns',
+        label: 'SHORT_LINKS.MENU.CAMPAIGNS',
+        icon: 'i-lucide-megaphone',
+        to: linkTo('short_links_campaigns'),
+        count: 0,
+        isActive: false,
+      },
+    ]);
+    expect(wrapper.findComponent(SidebarAreaPanel).exists()).toBe(false);
+  });
+
+  it('lights the entry of the screen the person is on', async () => {
+    const wrapper = await mountLinks();
+    expect(
+      await litOnEach(wrapper, [
+        'short_links',
+        'short_links_report',
+        'short_links_campaigns',
+      ])
+    ).toEqual([
+      ['short_links', ['short-links']],
+      ['short_links_report', ['short-links-report']],
+      ['short_links_campaigns', ['short-links-campaigns']],
+    ]);
+  });
+
+  it('keeps the settings at the foot for who also has the Chat', async () => {
+    const wrapper = await mountLinks();
+    expect(railOf(wrapper).props('settings')).toMatchObject({
+      to: { name: 'nav_hub', params: { hub: 'settings' } },
+      isActive: false,
+    });
+  });
+
+  it('stays out of the menus of the other systems', async () => {
+    const chat = await mountSidebar({ systems: EVERY_SYSTEM });
+    expect(entriesOf(chat)).toEqual([]);
+    expect(areaNames(chat)).toHaveLength(5);
+
+    const social = await mountSidebar({
+      systems: EVERY_SYSTEM,
+      path: SOCIAL_HOME,
+    });
+    expect(entryKeys(social)).toEqual(['social-home']);
+  });
+
+  describe('for who has only this system', () => {
+    const mountOnlyLinks = options =>
+      mountSidebar({ systems: ['links'], ...options });
+
+    it('is the menu on every screen, without the settings', async () => {
+      const wrapper = await mountOnlyLinks();
+      expect(areasOf(wrapper)).toEqual([]);
+      expect(entryKeys(wrapper)).toEqual(SCREENS);
+      expect(railOf(wrapper).props('settings')).toBeNull();
+    });
+
+    it('asks the server for nothing of the other systems', async () => {
+      const wrapper = await mountOnlyLinks({
+        role: 'agent',
+        path: LINKS_HOME,
+        googleReviews: true,
+      });
+      const asked = wrapper.vm.$store.dispatch.mock.calls.map(([name]) => name);
+
+      expect(
+        asked.filter(
+          name =>
+            !['inboxes/get', 'sidebarSortPreferences/initialize'].includes(name)
+        )
+      ).toEqual([]);
+      expect(CrmAiAuditAPI.mySummary).not.toHaveBeenCalled();
+      expect(wrapper.findComponent(CrmAlertsWatcher).exists()).toBe(false);
+      expect(wrapper.findComponent(GoogleReviewsWatcher).exists()).toBe(false);
+    });
+  });
+
+  it('keeps its menu on the settings for who came from it', async () => {
+    sessionStorage.setItem('cw_system:1:2', 'links');
+    const wrapper = await mountSidebar({
+      path: '/app/accounts/1/hub/settings',
+      systems: EVERY_SYSTEM,
+    });
+    expect(areasOf(wrapper)).toEqual([]);
+    expect(entryKeys(wrapper)).toEqual(SCREENS);
+    expect(litKeys(wrapper)).toEqual([]);
+    expect(railOf(wrapper).props('settings').isActive).toBe(true);
+  });
+
+  it('shows the menu of the Chat on the settings once the system is gone', async () => {
+    sessionStorage.setItem('cw_system:1:2', 'links');
+    const wrapper = await mountSidebar({
+      path: '/app/accounts/1/hub/settings',
+    });
+    expect(entriesOf(wrapper)).toEqual([]);
+    expect(areaNames(wrapper)).toHaveLength(5);
+  });
+
+  it('has neither the search nor the organizer of the menu', async () => {
+    const wrapper = await mountLinks({
+      stubs: {
+        SidebarAreaRail: {
+          template:
+            '<div><slot name="system" /><slot name="tools" /><slot name="profile" /></div>',
+        },
+      },
+    });
+    expect(wrapper.findComponent(SidebarSystemSwitcher).exists()).toBe(true);
+    expect(wrapper.findComponent(SidebarSearchRow).exists()).toBe(false);
+    expect(wrapper.getComponent(SidebarProfileMenu).props('canOrganize')).toBe(
+      false
+    );
+  });
+
+  it('gives the list of a phone its three screens', async () => {
+    const { innerWidth } = window;
+    window.innerWidth = 375;
+    try {
+      const wrapper = await mountLinks({
+        path: '/app/accounts/1/short_links_report',
+      });
+      const menu = wrapper.getComponent(SidebarMobileAreas);
+      expect(menu.props('areas')).toEqual([]);
+      expect(menu.props('overview')).toBeNull();
+      expect(menu.props('needsYou')).toBeNull();
+      expect(
+        menu.props('entries').map(({ key, isActive }) => [key, isActive])
+      ).toEqual([
+        ['short-links', false],
+        ['short-links-report', true],
+        ['short-links-campaigns', false],
+      ]);
+    } finally {
+      window.innerWidth = innerWidth;
+    }
   });
 });
 

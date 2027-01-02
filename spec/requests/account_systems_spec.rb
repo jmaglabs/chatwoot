@@ -205,8 +205,14 @@ RSpec.describe 'Systems of the account', type: :request do
       )
     end
 
+    it 'gives the short links their own endpoints, and nothing else' do
+      links = endpoints.select { |endpoint| system_of(endpoint) == 'links' }
+
+      expect(links).to match_array(%w[index show create update destroy report campaigns].map { |action| ['api/v1/accounts/short_links', action] })
+    end
+
     it 'leaves everything else to the Chat, so a new endpoint starts closed' do
-      expect(endpoints.map { |endpoint| system_of(endpoint) }.uniq).to contain_exactly('chat', 'social', 'any')
+      expect(endpoints.map { |endpoint| system_of(endpoint) }.uniq).to contain_exactly('chat', 'social', 'links', 'any')
       expect(Api::V1::Accounts::BaseController.account_system_for('anything')).to eq('chat')
     end
 

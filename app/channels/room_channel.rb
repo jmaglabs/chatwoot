@@ -33,7 +33,7 @@ class RoomChannel < ApplicationCable::Channel
   private
 
   def viewer_tracker
-    return unless @current_user.is_a?(User) && @current_account.present?
+    return unless @current_user.is_a?(User) && @current_account.present? && chat_system?
 
     ::Conversations::ViewerTracker.new(@current_account, @current_user, pubsub_token: pubsub_token)
   end
@@ -43,7 +43,8 @@ class RoomChannel < ApplicationCable::Channel
 
     data = { account_id: @current_account.id, users: ::OnlineStatusTracker.get_available_users(@current_account.id) }
     if @current_user.is_a? User
-      data[:contacts] = ::OnlineStatusTracker.get_available_contacts(@current_account.id)
+      # The contacts belong to the Chat (AccountSystems): without it the list goes empty.
+      data[:contacts] = chat_system? ? ::OnlineStatusTracker.get_available_contacts(@current_account.id) : {}
       data[:work_preferences] = work_preferences
     end
     ActionCable.server.broadcast(pubsub_token, { event: 'presence.update', data: data })
@@ -58,7 +59,7 @@ class RoomChannel < ApplicationCable::Channel
     return unless @current_account.present? && @current_user.is_a?(User)
 
     # The stream of the whole account carries its contacts, which belong to the Chat (AccountSystems).
-    stream_from "account_#{@current_account.id}" if account_user.system?(AccountSystems::CHAT)
+    stream_from "account_#{@current_account.id}" if chat_system?
     stream_from(self.class.account_user_stream(@current_account.id, @current_user.id)) { |message| access_ended(message) }
   end
 
@@ -72,6 +73,12 @@ class RoomChannel < ApplicationCable::Channel
 
   def account_user
     @current_user.account_users.find_by!(account_id: @current_account.id)
+  end
+
+  # Kept while the cable lives: a change of systems closes it (access_ended).
+  def chat_system?
+    @chat_system = account_user.system?(AccountSystems::CHAT) if @chat_system.nil?
+    @chat_system
   end
 
   def update_subscription

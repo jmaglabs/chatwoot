@@ -190,6 +190,12 @@ class Rack::Attack
     req.remote_ip if req.post? && req.path.start_with?('/l/')
   end
 
+  # Links curtos: folga larga por IP, porque muitos celulares da mesma operadora saem pelo mesmo IP.
+  # Segura só quem tenta adivinhar finais ou inflar a contagem de cliques em massa.
+  throttle('short_links/ip', limit: ENV.fetch('RATE_LIMIT_SHORT_LINKS_IP', '300').to_i, period: 1.minute) do |req|
+    req.remote_ip if req.env[ShortLinks::HostGate::FLAG]
+  end
+
   ###-----------------------------------------------###
   ###-----Authentication Related Throttling---------###
   ###-----------------------------------------------###
@@ -404,6 +410,17 @@ class Rack::Attack
 
     match_data = %r{\A/api/v1/accounts/(?<account_id>\d+)/agents(?:/bulk_create)?/?\z}.match(req.path_without_extensions)
     match_data[:account_id] if match_data.present?
+  end
+
+  ## Links curtos: criação em massa por conta (a conta também tem um total máximo de links)
+  throttle('/api/v1/accounts/:account_id/short_links POST',
+           limit: ENV.fetch('RATE_LIMIT_SHORT_LINK_CREATE', '300').to_i, period: 1.hour) do |req|
+    next unless req.post?
+
+    # A conta como as rotas a leem: "01", "%31" e "1abc" são a conta 1, e "//" vale como "/".
+    path = req.path_without_extensions.to_s.b.squeeze('/')
+    match_data = %r{\A/api/v1/accounts/(?<account_id>[^/]+)/short_links/?\z}.match(path)
+    Rack::Utils.unescape_path(match_data[:account_id]).to_i if match_data.present?
   end
 
   ## Prevent abuse of agent delete API (per account)

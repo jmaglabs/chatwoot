@@ -2,6 +2,8 @@
 
 require_relative 'boot'
 require_relative '../lib/lead_intake_path'
+require_relative '../lib/short_links'
+require_relative '../lib/short_links/host_gate'
 
 require 'rails/all'
 
@@ -66,6 +68,9 @@ module Chatwoot
     config.active_storage.previewers = []
 
     config.middleware.insert_before 0, LeadIntakePath
+    # Before anything that answers (files, sessions, the routes): the address of the short links serves
+    # nothing else of the product. After ActionDispatch::SSL, which sends http to https with the path as it came.
+    config.middleware.insert_before Rack::Sendfile, ShortLinks::HostGate
     config.middleware.insert_after ActionDispatch::DebugExceptions, InboundWebhooks::RequestAudit
 
     # Compress JSON responses. Sits outside Rack::ETag so ETags and 304s are computed on the uncompressed body.

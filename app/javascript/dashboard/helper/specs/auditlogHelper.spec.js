@@ -711,6 +711,14 @@ describe('Helper functions', () => {
       ['CrmFunnelInbox', 'destroy', {}, 'AUDIT_LOGS.CRM_FUNNEL_INBOX.REMOVE'],
       ['DataExport', 'create', {}, 'AUDIT_LOGS.ITEM.ADD'],
       ['DataImport', 'create', {}, 'AUDIT_LOGS.ITEM.ADD'],
+      ['ShortLink', 'create', { record_name: 'promo' }, 'AUDIT_LOGS.ITEM.ADD'],
+      [
+        'ShortLink',
+        'update',
+        { fields: ['destination_url'] },
+        'AUDIT_LOGS.ITEM.EDIT',
+      ],
+      ['ShortLink', 'destroy', {}, 'AUDIT_LOGS.ITEM.DELETE'],
       ['Inbox', 'secret_revealed', { field: 'novo' }, 'AUDIT_LOGS.ITEM.OTHER'],
     ])(
       'labels %s %s in English and Portuguese',
@@ -892,6 +900,40 @@ describe('Helper functions', () => {
           Object.keys(ptBR.AUDIT_LOGS[group]).sort()
         )
       );
+    });
+
+    it('names a short link and what changes in it, in both languages', () => {
+      expect(itemKey('ShortLink')).toBe('AUDIT_LOGS.ITEMS.SHORT_LINK');
+      expect(en.AUDIT_LOGS.ITEMS.SHORT_LINK).toBe('the short link');
+      expect(ptBR.AUDIT_LOGS.ITEMS.SHORT_LINK).toBe('o link curto');
+
+      const fields = changedFields({
+        auditable_type: 'ShortLink',
+        action: 'update',
+        audited_changes: {
+          fields: [
+            'title',
+            'destination_url',
+            'active',
+            'expires_at',
+            'max_clicks',
+            'utm_source',
+            'utm_medium',
+            'utm_campaign',
+            'utm_term',
+            'utm_content',
+          ],
+        },
+      });
+      expect(fields).toHaveLength(10);
+      fields.forEach(field => {
+        expect(en.AUDIT_LOGS.FIELDS[field.toUpperCase()]).toEqual(
+          expect.any(String)
+        );
+        expect(ptBR.AUDIT_LOGS.FIELDS[field.toUpperCase()]).toEqual(
+          expect.any(String)
+        );
+      });
     });
 
     it('keeps the old fallbacks when no labels are given', () => {
@@ -1085,17 +1127,29 @@ describe('agent changes in the language of the page', () => {
       );
     });
 
-    it('shows a system this version does not know by its own name', () => {
+    it('names the short links among the systems of a person', () => {
       expect(
         localizeAccountUserPayload(
           { attributes: ['systems'], values: ['systems:chat+links'] },
           ptWords
         )
-      ).toEqual({ attributes: ['os sistemas'], values: ['Chat + links'] });
+      ).toEqual({
+        attributes: ['os sistemas'],
+        values: ['Chat + Links curtos'],
+      });
+    });
+
+    it('shows a system this version does not know by its own name', () => {
+      expect(
+        localizeAccountUserPayload(
+          { attributes: ['systems'], values: ['systems:chat+other'] },
+          ptWords
+        )
+      ).toEqual({ attributes: ['os sistemas'], values: ['Chat + other'] });
     });
 
     it('has the words in both languages', () => {
-      ['systems', 'chat', 'social'].forEach(word => {
+      ['systems', 'chat', 'social', 'links'].forEach(word => {
         expect(enWords(word)).toEqual(expect.any(String));
         expect(ptWords(word)).toEqual(expect.any(String));
       });
