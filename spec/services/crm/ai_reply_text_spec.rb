@@ -252,6 +252,66 @@ RSpec.describe 'AI text sent to customers' do # rubocop:disable RSpec/DescribeCl
         expect(thread.messages.outgoing.order(:id).pluck(:content))
           .to eq([template_text.sub('{{1}}', ai_text), template_text.sub('{{1}}', filled)])
       end
+
+      # Its address comes with the values: the conversation loads it only when asked.
+      describe 'with media in the title' do
+        let(:params) do
+          { content: 'Olá', template_params: { name: 'aviso_com_imagem', language: 'pt_BR',
+                                               processed_params: { header: { 'media_url' => 'https://example.com/a.jpg', 'media_type' => 'image' } } } }
+        end
+
+        before do
+          channel.update!(message_templates: [{ 'name' => 'aviso_com_imagem', 'language' => 'pt_BR', 'status' => 'APPROVED', 'components' => [
+                            { 'type' => 'HEADER', 'format' => 'IMAGE' }, { 'type' => 'BODY', 'text' => 'Olá' }
+                          ] }])
+        end
+
+        def shown
+          { 'type' => 'image', 'url' => 'https://example.com/a.jpg' }
+        end
+
+        def waiting
+          shown.merge('load' => 'click')
+        end
+
+        def titles(messages)
+          messages.map { |message| Message.find(message.id).template_preview['header'] }
+        end
+
+        it 'waits for a click in what a bot sends, with the values as written', :aggregate_failures do
+          messages = [post_message(bot, params, to: thread), post_message(bot, params.merge(message_type: 'template'), to: thread),
+                      post_message(person, params.merge(sender_type: 'AgentBot', sender_id: bot.id), to: thread)]
+
+          expect(titles(messages)).to all(eq(waiting))
+          expect(messages.map { |message| values(message) }).to all(eq('header' => params.dig(:template_params, :processed_params, :header)))
+        end
+
+        it 'is shown right away in what a person or an automation sends' do
+          messages = [post_message(person, params, to: thread), post_message(person, params.merge(message_type: 'template'), to: thread),
+                      Messages::MessageBuilder.new(nil, thread, params.merge(private: false, content_attributes: { automation_rule_id: 1 })).perform]
+
+          expect(titles(messages)).to all(eq(shown))
+        end
+
+        it 'waits for a click in what a chatbot integration sends' do
+          processor = Integrations::Dialogflow::ProcessorService.new(event_name: 'message.created', hook: nil, event_data: {})
+          incoming = create(:message, account: account, inbox: channel.inbox, conversation: thread, message_type: :incoming, sender: contact)
+          payload = { 'content' => 'Olá', 'additional_attributes' => { 'template_params' => params[:template_params].deep_stringify_keys } }
+
+          processor.send(:create_conversation, incoming, payload)
+
+          expect(titles([thread.messages.outgoing.last])).to eq([waiting])
+        end
+
+        it 'waits for a click in the queue of automated messages only when an AI wrote the values' do
+          payload = { 'template_params' => params[:template_params].deep_stringify_keys }
+          Crm::Outbound.enqueue(conversation: thread, content: 'Olá', source_type: 'test', payload: payload, machine_written: true)
+          Crm::Outbound.enqueue(conversation: thread, content: 'Olá', source_type: 'test', source_id: 'person', payload: payload)
+          3.times { perform_enqueued_jobs(only: [Crm::OutboundDeliveryJob]) }
+
+          expect(titles(thread.messages.outgoing.order(:id))).to eq([waiting, shown])
+        end
+      end
     end
   end
 

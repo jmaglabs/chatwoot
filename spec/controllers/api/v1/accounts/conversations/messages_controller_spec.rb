@@ -409,6 +409,51 @@ RSpec.describe 'Conversation Messages API', type: :request do
         expect(thread.messages.last.sender).to eq(agent_bot)
         expect(values(thread.messages.last)).to eq('1' => '{{contact.name}}')
       end
+
+      context 'with media in the title' do
+        let(:media) { { 'media_url' => 'https://example.com/a.jpg', 'media_type' => 'image' } }
+        let(:params) { { content: 'Olá', template_params: { name: 'aviso_com_imagem', language: 'pt_BR', processed_params: { header: media } } } }
+        let(:shown) { { 'type' => 'image', 'url' => 'https://example.com/a.jpg' } }
+
+        before do
+          channel.update!(message_templates: [{ 'name' => 'aviso_com_imagem', 'language' => 'pt_BR', 'status' => 'APPROVED', 'components' => [
+                            { 'type' => 'HEADER', 'format' => 'IMAGE' }, { 'type' => 'BODY', 'text' => 'Olá' }
+                          ] }])
+        end
+
+        def title
+          response.parsed_body.dig('template_preview', 'header')
+        end
+
+        it 'answers with the media shown right away when a person sends it' do
+          post path, params: params, headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:success)
+          expect(title).to eq(shown)
+        end
+
+        it 'answers with the media waiting for a click when a bot sends it, with the values as written', :aggregate_failures do
+          post path, params: params, headers: { api_access_token: agent_bot.access_token.token }, as: :json
+
+          expect(response).to have_http_status(:success)
+          expect(title).to eq(shown.merge('load' => 'click'))
+          expect(thread.messages.last.additional_attributes.dig('template_params', 'processed_params', 'header')).to eq(media)
+        end
+
+        it 'answers with the media waiting for a click when a person sends it in the name of a bot' do
+          post path, params: params.merge(sender_type: 'AgentBot', sender_id: agent_bot.id), headers: agent.create_new_auth_token, as: :json
+
+          expect(response).to have_http_status(:success)
+          expect(title).to eq(shown.merge('load' => 'click'))
+        end
+
+        it 'lists the messages with the same mark' do
+          post path, params: params, headers: { api_access_token: agent_bot.access_token.token }, as: :json
+          get path, headers: agent.create_new_auth_token, as: :json
+
+          expect(response.parsed_body['payload'].last.dig('template_preview', 'header')).to eq(shown.merge('load' => 'click'))
+        end
+      end
     end
   end
 
