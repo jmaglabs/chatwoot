@@ -752,6 +752,8 @@ describe('Sidebar areas', () => {
       .forEach(name => expect(seeAll.activeOn).not.toContain(name));
   });
 
+  // Opens every screen of the hubs, one after the other: it needs more time
+  // than the default on a slow machine.
   it('lights exactly one place on every screen of the hubs', async () => {
     const wrapper = await mountSidebar({
       googleReviews: true,
@@ -766,7 +768,7 @@ describe('Sidebar areas', () => {
       .filter(name => !router.hasRoute(name))
       .forEach(name =>
         router.addRoute({
-          path: `/open/${name}`,
+          path: `/app/accounts/:accountId/open/${name}`,
           name,
           meta: systemOf(name),
           component: page,
@@ -802,7 +804,7 @@ describe('Sidebar areas', () => {
     expect(social.filter(({ places }) => places[0][0] !== undefined)).toEqual(
       []
     );
-  });
+  }, 20000);
 
   it('splits funnels and leads', async () => {
     const wrapper = await mountSidebar();

@@ -92,21 +92,20 @@ export function useRouteAccess() {
 
   const resolveFeatureFlag = to => resolveMeta(to).featureFlag || '';
 
-  const resolveInstallationType = to => resolveMeta(to).installationTypes || [];
-
+  // The menu asks this for every entry at every change of screen, so the
+  // target is resolved once: its meta and its system come from the same route.
   // A group with no page of its own belongs to no system.
-  const resolveSystem = to => (to ? requiredSystem(router.resolve(to)) : null);
-
   const isAllowed = to => {
-    const permissions = resolvePermissions(to);
-    const featureFlag = resolveFeatureFlag(to);
-    const installationType = resolveInstallationType(to);
+    const route = to ? router.resolve(to) : null;
+    const meta = to?.params?.navigationPath
+      ? resolveMeta(to)
+      : (route?.meta ?? {});
 
     return shouldShow(
-      featureFlag,
-      permissions,
-      installationType,
-      resolveSystem(to)
+      meta.featureFlag || '',
+      meta.permissions ?? [],
+      meta.installationTypes || [],
+      route ? requiredSystem(route) : null
     );
   };
 
