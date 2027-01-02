@@ -1,0 +1,35 @@
+{
+  "ACCOUNT_SYSTEMS": {
+    "NAMES": {
+      "CHAT": "Chat",
+      "SOCIAL": "Redes sociais"
+    },
+    "DESCRIPTIONS": {
+      "CHAT": "Conversas com clientes, contatos, vendas e relatórios.",
+      "SOCIAL": "Publicações, comentários e avaliações do Google Business."
+    },
+    "CHOOSER": {
+      "TITLE": "Escolha o sistema",
+      "SUBTITLE": "Você pode trocar quando quiser, sem entrar de novo.",
+      "LOGOUT": "Sair"
+    },
+    "SWITCHER": {
+      "LABEL": "Sistemas",
+      "TITLE": "Trocar de sistema",
+      "CURRENT": "Você está em {system}"
+    },
+    "SOCIAL_HOME": {
+      "LABEL": "Início",
+      "EMPTY_ADMIN": "Nenhuma rede social conectada ainda. Conecte o Instagram, uma página do Facebook ou um perfil do Google Business para usar este sistema.",
+      "CONNECT": "Conectar um canal",
+      "EMPTY": "Ainda não há nada para você aqui. Peça a um administrador da conta para conectar uma rede social ou liberar o seu acesso.",
+      "SWITCH": "Escolher outro sistema"
+    },
+    "AGENT_FORM": {
+      "LABEL": "Sistemas",
+      "HELP": "O que esta pessoa pode abrir depois de entrar.",
+      "ADMIN_HELP": "Administradores sempre têm todos os sistemas.",
+      "REQUIRED": "Escolha pelo menos um sistema."
+    }
+  }
+}

@@ -4,6 +4,7 @@ import { frontendURL } from '../helper/URLHelper';
 import dashboard from './dashboard/dashboard.routes';
 import store from 'dashboard/store';
 import { validateLoggedInRoutes } from '../helper/routeHelpers';
+import { SYSTEM_CHOOSER_PATH, rememberSystem } from '../helper/systems';
 import { isOnOnboardingView } from 'v3/helpers/RouteHelper';
 import {
   getShopifyShopFromRedirect,
@@ -134,9 +135,10 @@ export const validateAuthenticateRoutePermission = async (to, next) => {
     if (needsShopifyBilling) {
       return next(frontendURL(`accounts/${routeAccountId}/settings/billing`));
     }
+    // Arriving with no page in mind is an entry: it asks which system to open.
     const target = needsOnboarding
       ? onboardingPath(userAccount?.onboarding_step)
-      : 'dashboard';
+      : SYSTEM_CHOOSER_PATH;
     return next(frontendURL(`accounts/${routeAccountId}/${target}`));
   }
 
@@ -189,6 +191,10 @@ export const initalizeRouter = () => {
     await userAuthentication;
     await validateAuthenticateRoutePermission(to, next, store);
   });
+
+  // The system of the last screen stays with the tab: settings and the
+  // profile keep its menu, and a reload does not ask again.
+  router.afterEach(to => rememberSystem(to, store.getters.getCurrentUser?.id));
 };
 
 export default router;

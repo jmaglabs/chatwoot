@@ -1,5 +1,7 @@
 class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   include Api::V1::InboxesHelper
+  # Every system lists the inboxes of the person: the social networks are inboxes too.
+  account_system :any, only: %i[index show]
   before_action :fetch_inbox, except: [:index, :create]
   before_action :fetch_agent_bot, only: [:set_agent_bot]
   # we are already handling the authorization in fetch inbox
@@ -37,14 +39,7 @@ class Api::V1::Accounts::InboxesController < Api::V1::Accounts::BaseController
   def create
     ActiveRecord::Base.transaction do
       channel = create_channel
-      @inbox = Current.account.inboxes.build(
-        {
-          name: inbox_name(channel),
-          channel: channel
-        }.merge(
-          permitted_params.except(:channel)
-        )
-      )
+      @inbox = Current.account.inboxes.build({ name: inbox_name(channel), channel: channel }.merge(permitted_params.except(:channel)))
       @inbox.save!
     end
   end

@@ -1,0 +1,35 @@
+{
+  "ACCOUNT_SYSTEMS": {
+    "NAMES": {
+      "CHAT": "Chat",
+      "SOCIAL": "Social media"
+    },
+    "DESCRIPTIONS": {
+      "CHAT": "Customer conversations, contacts, sales and reports.",
+      "SOCIAL": "Posts, comments and Google Business reviews."
+    },
+    "CHOOSER": {
+      "TITLE": "Choose a system",
+      "SUBTITLE": "You can switch at any time, without signing in again.",
+      "LOGOUT": "Log out"
+    },
+    "SWITCHER": {
+      "LABEL": "Systems",
+      "TITLE": "Switch system",
+      "CURRENT": "You are in {system}"
+    },
+    "SOCIAL_HOME": {
+      "LABEL": "Home",
+      "EMPTY_ADMIN": "No social network is connected yet. Connect Instagram, a Facebook page or a Google Business profile to use this system.",
+      "CONNECT": "Connect a channel",
+      "EMPTY": "There is nothing for you here yet. Ask an administrator of the account to connect a social network or to give you access.",
+      "SWITCH": "Choose another system"
+    },
+    "AGENT_FORM": {
+      "LABEL": "Systems",
+      "HELP": "What this person can open after signing in.",
+      "ADMIN_HELP": "Administrators always have every system.",
+      "REQUIRED": "Choose at least one system."
+    }
+  }
+}

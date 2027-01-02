@@ -35,14 +35,14 @@ RSpec.describe AccountAuditable do
     )
   end
 
-  it 'keeps only the role, the custom role, the availability and the user on account users' do
+  it 'keeps only the role, the custom role, the availability, the systems and the user on account users' do
     user = create(:user, account: account, role: :agent)
     account_user = user.account_users.first
     account_user.update!(active_at: Time.current)
     account_user.update!(availability: :busy)
 
     audits = account_audits.where(auditable: account_user)
-    expect(audits.first.audited_changes.keys).to contain_exactly('role', 'custom_role_id', 'availability', 'user_id')
+    expect(audits.first.audited_changes.keys).to contain_exactly('role', 'custom_role_id', 'availability', 'user_id', 'systems')
     expect(audits.where(action: 'update').map(&:audited_changes)).to eq([{ 'availability' => [0, 2] }])
   end
 

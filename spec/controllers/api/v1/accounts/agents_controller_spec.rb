@@ -350,4 +350,75 @@ RSpec.describe 'Agents API', type: :request do
       expect(admin.account_users.find_by(account: account).role).to eq('agent')
     end
   end
+
+  describe 'systems of each person (AccountSystems)' do
+    let(:account_user) { agent.account_users.find_by(account: account) }
+
+    def create_agent(**attributes)
+      post "/api/v1/accounts/#{account.id}/agents", params: { role: 'agent', **attributes }, headers: admin.create_new_auth_token, as: :json
+    end
+
+    def update_agent(user, by: admin, **attributes)
+      patch "/api/v1/accounts/#{account.id}/agents/#{user.id}", params: attributes, headers: by.create_new_auth_token, as: :json
+    end
+
+    it 'lists the systems of each person: an administrator has all of them' do
+      account_user.update!(systems: %w[social])
+
+      get "/api/v1/accounts/#{account.id}/agents", headers: admin.create_new_auth_token, as: :json
+
+      expect(response).to conform_schema(200)
+      expect(response.parsed_body.to_h { |item| [item['id'], item['systems']] }).to eq(admin.id => %w[chat social], agent.id => %w[social])
+    end
+
+    it 'gives every system to a new person, or the ones the administrator chose' do
+      create_agent(name: 'New', email: 'new@example.com')
+      expect(response.parsed_body['systems']).to eq(%w[chat social])
+
+      create_agent(name: 'Social', email: 'social@example.com', systems: %w[social])
+      expect(response).to conform_schema(200)
+      expect(response.parsed_body['systems']).to eq(%w[social])
+      expect(User.from_email('social@example.com').account_users.find_by(account: account).systems).to eq(%w[social])
+    end
+
+    it 'changes the systems of a person, and keeps them when the request does not bring them' do
+      update_agent(agent, role: 'agent', systems: %w[chat])
+
+      expect(response).to have_http_status(:success)
+      expect(response).to conform_schema(200)
+      expect(response.parsed_body['systems']).to eq(%w[chat])
+
+      update_agent(agent, availability: 'busy')
+      expect(account_user.reload).to have_attributes(systems: %w[chat], availability: 'busy')
+    end
+
+    it 'refuses a person without any system' do
+      [[], %w[unknown]].each do |systems|
+        update_agent(agent, systems: systems)
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body['message']).to include('Choose at least one system for this person.')
+      end
+      expect(account_user.reload.systems).to eq(%w[chat social])
+
+      expect { create_agent(name: 'None', email: 'none@example.com', systems: []) }.not_to change(User, :count)
+      expect(response).to have_http_status(:unprocessable_content)
+    end
+
+    it 'keeps every system with an administrator' do
+      update_agent(admin, systems: %w[social])
+      expect(response.parsed_body['systems']).to eq(%w[chat social])
+
+      update_agent(agent, role: 'administrator', systems: %w[social])
+      expect(response.parsed_body['systems']).to eq(%w[chat social])
+      expect(account_user.reload.systems).to eq(%w[chat social])
+    end
+
+    it 'refuses it to who is not an administrator' do
+      update_agent(agent, by: agent, systems: %w[chat])
+
+      expect(response).to have_http_status(:unauthorized)
+      expect(account_user.reload.systems).to eq(%w[chat social])
+    end
+  end
 end

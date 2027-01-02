@@ -6,7 +6,7 @@
       "SEE_ALL": "See all"
     },
     "SOCIAL": {
-      "TITLE": "Social and Google",
+      "TITLE": "Social media",
       "DESCRIPTION": "Everything of the social networks and Google Business: posts, stories, comments, automatic answers, reviews and your photos and videos.",
       "SEE_ALL": "See all"
     },
@@ -401,7 +401,6 @@
     },
     "SIDEBAR": {
       "SERVICE": "Service",
-      "SOCIAL": "Social and Google",
       "GOOGLE_BUSINESS": "Google Business",
       "CRM": "CRM",
       "MARKETING": "Marketing",

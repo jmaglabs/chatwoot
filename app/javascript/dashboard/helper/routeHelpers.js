@@ -4,6 +4,12 @@ import {
   getCurrentAccount,
 } from './permissionsHelper';
 import { requiresShopifyBilling } from 'v3/helpers/AuthHelper';
+import {
+  SYSTEM_CHOOSER_ROUTE,
+  requiredSystem,
+  systemHomePath,
+  userSystems,
+} from './systems';
 
 import {
   ROLES,
@@ -47,6 +53,21 @@ export const defaultRedirectPage = (to, permissions) => {
   return `accounts/${accountId}/${fallback}`;
 };
 
+// Where the systems of the person send them: the choice is skipped by who has
+// a single system, and a screen of a system the person does not have gives
+// way to the home of one they have. null: the screen stays.
+export const systemRedirectPage = (to, user) => {
+  const { accountId } = to.params;
+  const systems = userSystems(user, accountId);
+  if (to.name === SYSTEM_CHOOSER_ROUTE) {
+    return systems.length > 1 ? null : systemHomePath(systems[0], accountId);
+  }
+  const system = requiredSystem(to);
+  return !system || systems.includes(system)
+    ? null
+    : systemHomePath(systems[0], accountId);
+};
+
 const validateActiveAccountRoutes = (to, user) => {
   // If the current account is active, then check for the route permissions
   const accountDashboardURL = `accounts/${to.params.accountId}/dashboard`;
@@ -55,6 +76,9 @@ const validateActiveAccountRoutes = (to, user) => {
   if (to.name === 'account_suspended') {
     return accountDashboardURL;
   }
+
+  const systemPage = systemRedirectPage(to, user);
+  if (systemPage) return systemPage;
 
   const userPermissions = getUserPermissions(user, to.params.accountId);
 

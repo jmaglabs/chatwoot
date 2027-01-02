@@ -1,4 +1,8 @@
-import { router, validateAuthenticateRoutePermission } from './index';
+import {
+  initalizeRouter,
+  router,
+  validateAuthenticateRoutePermission,
+} from './index';
 import store from '../store'; // This import will be mocked
 import { vi } from 'vitest';
 
@@ -388,6 +392,169 @@ describe('#validateAuthenticateRoutePermission', () => {
       });
     });
 
+    describe('systems of the account', () => {
+      const setPerson = (systems, account = {}) => {
+        store.getters.getCurrentUser = {
+          account_id: 1,
+          id: 1,
+          accounts: [
+            {
+              id: 1,
+              role: 'agent',
+              permissions: ['agent'],
+              status: 'active',
+              systems,
+              ...account,
+            },
+          ],
+        };
+      };
+      const administrator = {
+        role: 'administrator',
+        permissions: ['administrator'],
+        crm_setup: 'done',
+      };
+      const arrive = (query = {}) =>
+        validateAuthenticateRoutePermission({ query, params: {} }, next);
+      const open = path =>
+        validateAuthenticateRoutePermission(router.resolve(path), next);
+
+      it('asks which system to open when the person arrives with no page in mind', async () => {
+        setPerson(['chat', 'social']);
+
+        await arrive();
+
+        expect(next).toHaveBeenCalledWith('/app/accounts/1/systems');
+        expect(router.resolve('/app/accounts/1/systems').name).toBe(
+          'system_chooser'
+        );
+      });
+
+      it('asks the same of a session from before the systems existed', async () => {
+        setPerson(undefined);
+
+        await arrive();
+
+        expect(next).toHaveBeenCalledWith('/app/accounts/1/systems');
+      });
+
+      it('goes straight to the page asked for at the login', async () => {
+        setPerson(['chat', 'social']);
+
+        await arrive({ redirect_url: 'conversations/12' });
+
+        expect(next).toHaveBeenCalledWith('/app/accounts/1/conversations/12');
+      });
+
+      it('opens the onboarding before the choice', async () => {
+        setPerson(['chat', 'social'], {
+          ...administrator,
+          onboarding_step: 'account_details',
+        });
+
+        await arrive();
+
+        expect(next).toHaveBeenCalledWith('/app/accounts/1/onboarding');
+      });
+
+      it('shows the choice to who has more than one system', async () => {
+        setPerson(['chat', 'social']);
+
+        await open('/app/accounts/1/systems');
+
+        expect(next).toHaveBeenCalledWith();
+      });
+
+      it.each([
+        ['chat', '/app/accounts/1/dashboard'],
+        ['social', '/app/accounts/1/hub/social'],
+      ])('skips the choice for who has only %s', async (system, home) => {
+        setPerson([system]);
+
+        await open('/app/accounts/1/systems');
+
+        expect(next).toHaveBeenCalledWith(home);
+      });
+
+      it.each([
+        '/app/accounts/1/dashboard',
+        '/app/accounts/1/conversations/12',
+        '/app/accounts/1/contacts',
+        '/app/accounts/1/hub/crm',
+        '/app/accounts/1/hub/settings',
+        '/app/accounts/1/settings/general',
+      ])('keeps who has no Chat out of %s', async path => {
+        setPerson(['social'], administrator);
+
+        await open(path);
+
+        expect(next).toHaveBeenCalledWith('/app/accounts/1/hub/social');
+      });
+
+      it.each([
+        '/app/accounts/1/hub/social',
+        '/app/accounts/1/social/posts',
+        '/app/accounts/1/instagram/comments',
+        '/app/accounts/1/google-business/reviews',
+        '/app/accounts/1/google-business/posts',
+      ])('keeps who has no Social media out of %s', async path => {
+        setPerson(['chat'], administrator);
+
+        await open(path);
+
+        expect(next).toHaveBeenCalledWith('/app/accounts/1/dashboard');
+      });
+
+      it.each([
+        ['chat', '/app/accounts/1/conversations/12'],
+        ['chat', '/app/accounts/1/hub/crm'],
+        ['chat', '/app/accounts/1/settings/general'],
+        ['chat', '/app/accounts/1/profile/settings'],
+        ['social', '/app/accounts/1/hub/social'],
+        ['social', '/app/accounts/1/social/posts'],
+        ['social', '/app/accounts/1/instagram/comments'],
+        ['social', '/app/accounts/1/google-business/reviews'],
+        ['social', '/app/accounts/1/profile/settings'],
+      ])('opens to who has only %s the page %s', async (system, path) => {
+        setPerson([system], administrator);
+
+        await open(path);
+
+        expect(next).toHaveBeenCalledWith();
+      });
+
+      it.each([
+        '/app/accounts/1/conversations/12',
+        '/app/accounts/1/social/posts',
+        '/app/accounts/1/hub/social',
+        '/app/accounts/1/settings/general',
+      ])(
+        'opens %s directly to who has both, without the choice',
+        async path => {
+          setPerson(['chat', 'social'], administrator);
+
+          await open(path);
+
+          expect(next).toHaveBeenCalledWith();
+        }
+      );
+
+      it('ends at the home of the social media when the role does not open the page', async () => {
+        // An agent has no "Publicações": the usual fallback is the dashboard,
+        // which then gives way to the home of the system the person has.
+        setPerson(['social']);
+
+        await open('/app/accounts/1/social/posts');
+        expect(next).toHaveBeenLastCalledWith('/app/accounts/1/dashboard');
+
+        await open('/app/accounts/1/dashboard');
+        expect(next).toHaveBeenLastCalledWith('/app/accounts/1/hub/social');
+
+        await open('/app/accounts/1/hub/social');
+        expect(next).toHaveBeenLastCalledWith();
+      });
+    });
+
     describe('Configuração inicial', () => {
       const home = {
         name: 'home',
@@ -454,5 +621,50 @@ describe('#validateAuthenticateRoutePermission', () => {
         expect(next).toHaveBeenCalledWith();
       });
     });
+  });
+});
+
+describe('#initalizeRouter', () => {
+  const KEY = 'cw_system:1:9';
+
+  it('keeps with the tab the system of the last screen opened', () => {
+    const beforeEachGuard = vi
+      .spyOn(router, 'beforeEach')
+      .mockImplementation(() => {});
+    const afterEachHook = vi
+      .spyOn(router, 'afterEach')
+      .mockImplementation(() => {});
+    store.getters.getCurrentUser = { id: 9, account_id: 1, accounts: [] };
+    window.sessionStorage.clear();
+
+    initalizeRouter();
+
+    expect(store.dispatch).toHaveBeenCalledWith('setUser');
+    expect(beforeEachGuard).toHaveBeenCalledTimes(1);
+    const [remember] = afterEachHook.mock.calls[0];
+
+    remember(router.resolve('/app/accounts/1/social/posts'));
+    expect(window.sessionStorage.getItem(KEY)).toBe('social');
+
+    // Settings, the profile and the choice belong to every system.
+    [
+      '/app/accounts/1/settings/general',
+      '/app/accounts/1/profile/settings',
+      '/app/accounts/1/hub/settings',
+      '/app/accounts/1/systems',
+    ].forEach(path => {
+      remember(router.resolve(path));
+      expect(window.sessionStorage.getItem(KEY)).toBe('social');
+    });
+
+    remember(router.resolve('/app/accounts/1/conversations/12'));
+    expect(window.sessionStorage.getItem(KEY)).toBe('chat');
+
+    remember(router.resolve('/app/accounts/1/hub/social'));
+    expect(window.sessionStorage.getItem(KEY)).toBe('social');
+
+    beforeEachGuard.mockRestore();
+    afterEachHook.mockRestore();
+    window.sessionStorage.clear();
   });
 });

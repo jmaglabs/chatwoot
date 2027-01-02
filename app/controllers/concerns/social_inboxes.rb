@@ -4,6 +4,7 @@ module SocialInboxes
   extend ActiveSupport::Concern
 
   included do
+    account_system :social
     before_action :ensure_social_module
     before_action :ensure_person
   end

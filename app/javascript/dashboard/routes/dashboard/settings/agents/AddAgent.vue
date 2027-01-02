@@ -6,6 +6,8 @@ import { useAlert } from 'dashboard/composables';
 import { useVuelidate } from '@vuelidate/core';
 import { required, email } from '@vuelidate/validators';
 import Button from 'dashboard/components-next/button/Button.vue';
+import { SYSTEM_NAMES } from 'dashboard/helper/systems';
+import AgentSystemsField from './AgentSystemsField.vue';
 
 const emit = defineEmits(['close']);
 
@@ -15,6 +17,8 @@ const { t } = useI18n();
 const agentName = ref('');
 const agentEmail = ref('');
 const selectedRoleId = ref('agent');
+// A new person starts with every system, as the server does.
+const agentSystems = ref([...SYSTEM_NAMES]);
 
 const rules = {
   agentName: { required },
@@ -61,9 +65,16 @@ const selectedRole = computed(() =>
   )
 );
 
+const isAdministrator = computed(
+  () => selectedRole.value?.name === 'administrator'
+);
+const isMissingSystems = computed(
+  () => !isAdministrator.value && !agentSystems.value.length
+);
+
 const addAgent = async () => {
   v$.value.$touch();
-  if (v$.value.$invalid) return;
+  if (v$.value.$invalid || isMissingSystems.value) return;
 
   try {
     const payload = {
@@ -77,6 +88,8 @@ const addAgent = async () => {
     } else {
       payload.role = selectedRole.value.name;
     }
+    // An administrator has all of them; the server fills it in.
+    if (!isAdministrator.value) payload.systems = agentSystems.value;
 
     await store.dispatch('agents/create', payload);
     useAlert(t('AGENT_MGMT.ADD.API.SUCCESS_MESSAGE'));
@@ -142,6 +155,11 @@ const addAgent = async () => {
         </router-link>
       </div>
 
+      <AgentSystemsField
+        v-model="agentSystems"
+        :is-administrator="isAdministrator"
+      />
+
       <div class="w-full">
         <label :class="{ error: v$.agentEmail.$error }">
           {{ $t('AGENT_MGMT.ADD.FORM.EMAIL.LABEL') }}
@@ -165,7 +183,7 @@ const addAgent = async () => {
         <Button
           type="submit"
           :label="$t('AGENT_MGMT.ADD.FORM.SUBMIT')"
-          :disabled="v$.$invalid || uiFlags.isCreating"
+          :disabled="v$.$invalid || isMissingSystems || uiFlags.isCreating"
           :is-loading="uiFlags.isCreating"
         />
       </div>

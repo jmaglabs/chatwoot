@@ -48065,6 +48065,17 @@
                     "type": "string"
                   }
                 },
+                "systems": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "chat",
+                      "social"
+                    ]
+                  },
+                  "description": "The systems the user opens in the account. An administrator has all of them."
+                },
                 "availability": {
                   "type": "string"
                 },
@@ -48148,6 +48159,17 @@
               "null"
             ],
             "description": "The custom role id of the agent"
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chat",
+                "social"
+              ]
+            },
+            "description": "The systems the agent opens in the account. An administrator has all of them."
           }
         }
       },
@@ -50066,6 +50088,21 @@
             "type": "boolean",
             "description": "Whether the agent is automatically marked offline when they are away.",
             "example": true
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chat",
+                "social"
+              ]
+            },
+            "description": "The systems the agent opens in the account (chat, social). Without it, a new agent gets all of them and an existing one keeps theirs. Administrators always have all of them.",
+            "example": [
+              "chat",
+              "social"
+            ]
           }
         }
       },
@@ -50106,6 +50143,21 @@
             "type": "boolean",
             "description": "Whether the agent is automatically marked offline when they are away.",
             "example": true
+          },
+          "systems": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "chat",
+                "social"
+              ]
+            },
+            "description": "The systems the agent opens in the account (chat, social). Without it, a new agent gets all of them and an existing one keeps theirs. Administrators always have all of them.",
+            "example": [
+              "chat",
+              "social"
+            ]
           }
         }
       },

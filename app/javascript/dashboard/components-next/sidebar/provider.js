@@ -2,6 +2,7 @@ import { inject, provide, ref, computed } from 'vue';
 import { usePolicy } from 'dashboard/composables/usePolicy';
 import { useRouter } from 'vue-router';
 import { useUISettings } from 'dashboard/composables/useUISettings';
+import { requiredSystem } from 'dashboard/helper/systems';
 
 const SidebarControl = Symbol('SidebarControl');
 
@@ -58,9 +59,10 @@ export function useSidebarResize() {
   };
 }
 
-// Who may open a sidebar target: route meta permissions, feature flag and
-// installation type. Also used by Sidebar.vue itself (outside the provided
-// context) to hide a whole section when none of its entries is allowed.
+// Who may open a sidebar target: route meta permissions, feature flag,
+// installation type and the system the screen belongs to. Also used by
+// Sidebar.vue itself (outside the provided context) to hide a whole section
+// when none of its entries is allowed.
 export function useRouteAccess() {
   const router = useRouter();
   const { shouldShow } = usePolicy();
@@ -90,14 +92,21 @@ export function useRouteAccess() {
 
   const resolveFeatureFlag = to => resolveMeta(to).featureFlag || '';
 
-  const resolveInstallationType = to => resolveMeta(to).installationTypes || [];
-
+  // The menu asks this for every entry at every change of screen, so the
+  // target is resolved once: its meta and its system come from the same route.
+  // A group with no page of its own belongs to no system.
   const isAllowed = to => {
-    const permissions = resolvePermissions(to);
-    const featureFlag = resolveFeatureFlag(to);
-    const installationType = resolveInstallationType(to);
+    const route = to ? router.resolve(to) : null;
+    const meta = to?.params?.navigationPath
+      ? resolveMeta(to)
+      : (route?.meta ?? {});
 
-    return shouldShow(featureFlag, permissions, installationType);
+    return shouldShow(
+      meta.featureFlag || '',
+      meta.permissions ?? [],
+      meta.installationTypes || [],
+      route ? requiredSystem(route) : null
+    );
   };
 
   return {

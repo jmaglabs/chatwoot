@@ -1,13 +1,17 @@
 <script setup>
 // The narrow strip that is always on the screen: the overview, one icon per
-// area and, at the bottom, the settings and the person's menu.
+// area and, at the bottom, the settings and the person's menu. A system
+// without areas lists its screens in `entries`.
 import SidebarRailItem from './SidebarRailItem.vue';
 
 defineProps({
   // Entries outside the areas: { label, icon, to, count, isActive }.
   overview: { type: Object, default: null },
   needsYou: { type: Object, default: null },
-  settings: { type: Object, required: true },
+  // The same, with a `key` each: the screens of a system without areas.
+  entries: { type: Array, default: () => [] },
+  // Absent for someone who may not open any settings.
+  settings: { type: Object, default: null },
   // [{ name, label, icon, to, count }]
   areas: { type: Array, required: true },
   activeArea: { type: String, default: '' },
@@ -26,6 +30,14 @@ const emit = defineEmits(['hover', 'select']);
     <div class="flex flex-shrink-0 justify-center mb-1.5">
       <slot name="top" />
     </div>
+    <!-- The way to the other systems, above the menu of this one. -->
+    <div
+      v-if="$slots.system"
+      class="flex-shrink-0 w-full"
+      @mouseenter="emit('hover', null)"
+    >
+      <slot name="system" />
+    </div>
     <nav
       class="flex-1 w-full min-h-0 overflow-y-auto no-scrollbar"
       :aria-label="label"
@@ -41,6 +53,17 @@ const emit = defineEmits(['hover', 'select']);
           v-if="needsYou"
           v-bind="needsYou"
           data-rail-item="needs-you"
+          @mouseenter="emit('hover', null)"
+        />
+        <SidebarRailItem
+          v-for="entry in entries"
+          :key="entry.key"
+          :label="entry.label"
+          :icon="entry.icon"
+          :to="entry.to"
+          :count="entry.count"
+          :is-active="entry.isActive"
+          :data-rail-item="entry.key"
           @mouseenter="emit('hover', null)"
         />
         <SidebarRailItem
@@ -62,7 +85,7 @@ const emit = defineEmits(['hover', 'select']);
       @mouseenter="emit('hover', null)"
     >
       <slot name="tools" />
-      <ul class="w-full p-0 m-0 list-none">
+      <ul v-if="settings" class="w-full p-0 m-0 list-none">
         <SidebarRailItem v-bind="settings" data-rail-item="settings" />
       </ul>
       <slot name="profile" />

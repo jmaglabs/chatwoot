@@ -11,6 +11,7 @@ import { useAreaNavigation } from './useAreaNavigation';
 import { useAreaFlyout } from './useAreaFlyout';
 import { useAccount } from 'dashboard/composables/useAccount';
 import { usePolicy } from 'dashboard/composables/usePolicy';
+import { useCurrentSystem, useSystems } from 'dashboard/composables/useSystems';
 import { useMapGetter } from 'dashboard/composables/store';
 import { useStore } from 'vuex';
 import { useI18n } from 'vue-i18n';
@@ -44,6 +45,7 @@ import ChannelLeaf from './ChannelLeaf.vue';
 import ChannelIcon from 'next/icon/ChannelIcon.vue';
 import EmojiIcon from 'next/emoji-icon-picker/EmojiIcon.vue';
 import SidebarAccountSwitcher from './SidebarAccountSwitcher.vue';
+import SidebarSystemSwitcher from './SidebarSystemSwitcher.vue';
 import Logo from 'next/icon/Logo.vue';
 import {
   SIDEBAR_SORT_SECTIONS,
@@ -117,6 +119,10 @@ const LEAD_ROUTE_NAMES = [
 
 const { accountScopedRoute, isOnChatwootCloud, isModuleOn } = useAccount();
 const { can } = usePolicy();
+const { hasChat, hasSocial } = useSystems();
+// Each system has its own menu; on the settings and on the profile the menu
+// of the system the person came from stays.
+const { isSocialSystem, canSwitch } = useCurrentSystem();
 const store = useStore();
 
 const { t } = useI18n();
@@ -132,6 +138,9 @@ const isMobile = computed(() => windowWidth.value < 768);
 const accountId = useMapGetter('getCurrentAccountId');
 const currentUserId = useMapGetter('getCurrentUserID');
 const currentRole = useMapGetter('getCurrentRole');
+// The lists and the numbers of the Chat are read only by who has that
+// system: the server refuses them to everyone else.
+const chatAccountId = computed(() => (hasChat.value ? accountId.value : null));
 const isFeatureEnabledonAccount = useMapGetter(
   'accounts/isFeatureEnabledonAccount'
 );
@@ -256,7 +265,7 @@ const inboxes = useMapGetter('inboxes/getInboxes');
 const labels = useMapGetter('labels/getConversationLabelsOnSidebar');
 const contactLabels = useMapGetter('labels/getContactLabelsOnSidebar');
 // Open and pending conversations together, on "Todas as conversas".
-const activeConversationCount = useActiveConversationCount(accountId);
+const activeConversationCount = useActiveConversationCount(chatAccountId);
 const getInboxUnreadCount = useMapGetter(
   'conversationUnreadCounts/getInboxUnreadCount'
 );
@@ -291,6 +300,11 @@ const getSidebarSectionSort = useMapGetter(
 );
 
 onMounted(() => {
+  // The inboxes are read in every system; the rest belongs to the Chat.
+  if (!hasChat.value) {
+    store.dispatch('inboxes/get');
+    return;
+  }
   store.dispatch('labels/get');
   store.dispatch('inboxes/get');
   store.dispatch('notifications/unReadCount');
@@ -300,9 +314,11 @@ onMounted(() => {
   store.dispatch('customViews/get', 'contact');
 });
 
-watch([accountId, hasConversationUnreadCounts], fetchConversationUnreadCounts, {
-  immediate: true,
-});
+watch(
+  [chatAccountId, hasConversationUnreadCounts],
+  fetchConversationUnreadCounts,
+  { immediate: true }
+);
 
 watch([accountId, currentUserId], fetchSidebarSortPreferences, {
   immediate: true,
@@ -383,7 +399,7 @@ const fetchWebmailAccounts = ([currentAccountId, hasEmail]) => {
     store.dispatch('webmail/fetchAccounts');
 };
 
-watch([accountId, hasEmailInboxes], fetchWebmailAccounts, {
+watch([chatAccountId, hasEmailInboxes], fetchWebmailAccounts, {
   immediate: true,
 });
 
@@ -391,7 +407,7 @@ watch([accountId, hasEmailInboxes], fetchWebmailAccounts, {
 // badge refreshes once after they settle.
 const WEBMAIL_BADGE_REFRESH_MS = 1000;
 const refreshWebmailBadge = debounce(
-  () => fetchWebmailAccounts([accountId.value, hasEmailInboxes.value]),
+  () => fetchWebmailAccounts([chatAccountId.value, hasEmailInboxes.value]),
   WEBMAIL_BADGE_REFRESH_MS
 );
 
@@ -439,7 +455,7 @@ const onlyIf = (condition, entries) => (condition ? entries : []);
 // shares it. Asked once per account; a failure just hides the item.
 const auditShared = ref(false);
 watch(
-  [accountId, currentRole],
+  [chatAccountId, currentRole],
   async ([currentAccountId, role]) => {
     auditShared.value = false;
     if (!currentAccountId || role !== 'agent') return;
@@ -675,8 +691,9 @@ const sectionEntries = computed(() => ({
       },
     },
   ],
-  // Social networks and the Google Business profile. Direct and Messenger chats
-  // are conversations and stay in the service.
+  // Social networks and the Google Business profile: the menu of the Social
+  // media system, not an area of this one. Direct and Messenger chats are
+  // conversations and stay in the service.
   social: [
     ...onlyIf(hasSocialInbox.value, [
       tabbedEntry('posts', {
@@ -1144,7 +1161,7 @@ const AREA_ICONS = Object.fromEntries(
 
 // A hidden area stays in this list, out of the rail: someone who opens one of
 // its addresses still finds the screens of the area next to it.
-const areas = computed(() =>
+const chatAreas = computed(() =>
   arrangedSections.value.map(({ name, label, isShown, items }) => {
     const shown = items
       .filter(item => item.isShown)
@@ -1162,6 +1179,30 @@ const areas = computed(() =>
     };
   })
 );
+
+// The Social media system has no areas: its few screens sit on the rail.
+const areas = computed(() => (isSocialSystem.value ? [] : chatAreas.value));
+
+// Its menu: the home (the hub page with every screen of the system, lit on
+// the ones without a place here) and the daily screens.
+const socialMenu = computed(() => {
+  const screens = sectionEntries.value.social.filter(isEntryVisible);
+  const { to, activeOn } = seeAllEntry(
+    'social',
+    new Set(routeNamesOf(screens)),
+    []
+  );
+  return [
+    {
+      name: 'Social Home',
+      label: t('ACCOUNT_SYSTEMS.SOCIAL_HOME.LABEL'),
+      icon: 'i-lucide-house',
+      to,
+      activeOn,
+    },
+    ...screens,
+  ];
+});
 
 const organizer = ref(null);
 const openOrganizer = () => organizer.value?.open();
@@ -1196,11 +1237,11 @@ const settingsEntry = computed(() => ({
 
 const { fixedEntry, openArea, linkOf } = useAreaNavigation({
   areas,
-  fixedEntries: computed(() => [
-    inboxEntry.value,
-    needsYouEntry.value,
-    settingsEntry.value,
-  ]),
+  fixedEntries: computed(() =>
+    isSocialSystem.value
+      ? [...socialMenu.value, settingsEntry.value]
+      : [inboxEntry.value, needsYouEntry.value, settingsEntry.value]
+  ),
   storageKey: computed(() => `${accountId.value}:${currentUserId.value}`),
 });
 
@@ -1211,13 +1252,27 @@ const railEntry = entry => ({
   count: countOf(entry),
   isActive: fixedEntry.value?.name === entry.name,
 });
+const isChatEntryOn = entry => !isSocialSystem.value && isEntryVisible(entry);
 const overview = computed(() =>
-  isEntryVisible(inboxEntry.value) ? railEntry(inboxEntry.value) : null
+  isChatEntryOn(inboxEntry.value) ? railEntry(inboxEntry.value) : null
 );
 const needsYou = computed(() =>
-  isEntryVisible(needsYouEntry.value) ? railEntry(needsYouEntry.value) : null
+  isChatEntryOn(needsYouEntry.value) ? railEntry(needsYouEntry.value) : null
 );
-const settings = computed(() => railEntry(settingsEntry.value));
+// The screens of a system without areas, in the place of the two above.
+const systemEntries = computed(() =>
+  isSocialSystem.value
+    ? socialMenu.value.map(entry => ({
+        key: entry.name.toLowerCase().replace(/\s+/g, '-'),
+        ...railEntry(entry),
+      }))
+    : []
+);
+// The settings hub is a page of the Chat: someone without that system still
+// reaches their own profile from the menu of the person.
+const settings = computed(() =>
+  hasChat.value ? railEntry(settingsEntry.value) : null
+);
 
 const shownAreas = computed(() =>
   areas.value
@@ -1293,6 +1348,7 @@ const menuWidth = computed(
       :is-open="isMobileSidebarOpen"
       :overview="overview"
       :needs-you="needsYou"
+      :entries="systemEntries"
       :settings="settings"
       :areas="shownAreas"
       :active-area="openArea?.name"
@@ -1304,7 +1360,11 @@ const menuWidth = computed(
           @show-create-account-modal="emit('showCreateAccountModal')"
         />
       </template>
-      <template #search>
+      <template v-if="canSwitch" #system>
+        <SidebarSystemSwitcher is-row />
+      </template>
+      <!-- Search and new conversation belong to the Chat. -->
+      <template v-if="!isSocialSystem" #search>
         <SidebarSearchRow />
       </template>
       <template v-if="hasChangelog" #extra>
@@ -1313,6 +1373,7 @@ const menuWidth = computed(
       <template #profile>
         <SidebarProfileMenu
           class="flex-1"
+          :can-organize="!isSocialSystem"
           @open-key-shortcut-modal="emit('openKeyShortcutModal')"
           @organize-menu="openOrganizer"
         />
@@ -1323,6 +1384,7 @@ const menuWidth = computed(
         class="z-20"
         :overview="overview"
         :needs-you="needsYou"
+        :entries="systemEntries"
         :settings="settings"
         :areas="shownAreas"
         :active-area="openArea?.name"
@@ -1339,13 +1401,17 @@ const menuWidth = computed(
             @show-create-account-modal="emit('showCreateAccountModal')"
           />
         </template>
+        <template v-if="canSwitch" #system>
+          <SidebarSystemSwitcher />
+        </template>
         <template v-if="!isPinned" #tools>
           <SidebarChangelogButton v-if="hasChangelog" />
-          <SidebarSearchRow is-icon-only />
+          <SidebarSearchRow v-if="!isSocialSystem" is-icon-only />
         </template>
         <template #profile>
           <SidebarProfileMenu
             is-collapsed
+            :can-organize="!isSocialSystem"
             @open-key-shortcut-modal="emit('openKeyShortcutModal')"
             @organize-menu="openOrganizer"
           />
@@ -1400,10 +1466,11 @@ const menuWidth = computed(
       :has-saved-layout="Boolean(uiSettings.sidebar_layout)"
       @save="saveLayout"
     />
-    <GoogleReviewsWatcher v-if="can(ATTENDANCE_PERMISSIONS)" />
-    <!-- The number of "Precisa de você" is read for everyone; the warnings of
-         the AI only show with the module. -->
+    <GoogleReviewsWatcher v-if="hasSocial && can(ATTENDANCE_PERMISSIONS)" />
+    <!-- The number of "Precisa de você" is read for everyone with the Chat; the
+         warnings of the AI only show with the module. -->
     <CrmAlertsWatcher
+      v-if="hasChat"
       :toasts="isAdminOrAgent && isModuleOn(FEATURE_FLAGS.AI_AGENTS)"
     />
   </aside>
