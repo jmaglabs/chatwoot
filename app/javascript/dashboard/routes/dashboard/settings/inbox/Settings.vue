@@ -64,6 +64,10 @@ import AccessToken from 'dashboard/routes/dashboard/settings/profile/AccessToken
 import { copyTextToClipboard } from 'shared/helpers/clipboard';
 import { META_RESTRICTION_STATUS_URL } from 'dashboard/constants/globals';
 import { autoReplyDelivery } from './helpers/autoReplyDelivery';
+import {
+  inboxSyncProblem,
+  syncReasonKey,
+} from '../../webmail/helpers/syncStatus';
 
 // Tabs merged into another one (21/12/2026): old address -> tab that has it
 // now. The old key is also the id of its section, so the page scrolls to it.
@@ -187,6 +191,18 @@ export default {
       if (!this.offChannelModule) return '';
       return this.$t('ACCOUNT_MODULES.RESOURCE_OFF.INBOX_WARNING', {
         module: this.$t(`ACCOUNT_MODULES.NAMES.${this.offChannelModule}`),
+      });
+    },
+    // The email fetch of this inbox keeps failing. A channel that waits for a
+    // new sign in has its own banner.
+    emailSyncProblem() {
+      const code = inboxSyncProblem(this.inbox);
+      return code === 'reauthorization' ? '' : code;
+    },
+    emailSyncWarning() {
+      if (!this.emailSyncProblem) return '';
+      return this.$t('INBOX_MGMT.EMAIL_SYNC.FAILING', {
+        reason: this.$t(syncReasonKey(this.emailSyncProblem)),
       });
     },
     senderNameHelpText() {
@@ -994,6 +1010,21 @@ export default {
               class="flex-shrink-0 size-4 mt-0.5"
             />
             <span class="min-w-0 break-words">{{ offChannelWarning }}</span>
+          </div>
+        </Banner>
+        <Banner
+          v-if="emailSyncProblem"
+          color="amber"
+          class="mx-6 mb-4"
+          :class="bannerMaxWidth"
+          data-test-id="inbox-email-sync-failing"
+        >
+          <div class="flex items-start gap-3 text-start">
+            <Icon
+              icon="i-lucide-triangle-alert"
+              class="flex-shrink-0 size-4 mt-0.5"
+            />
+            <span class="min-w-0 break-words">{{ emailSyncWarning }}</span>
           </div>
         </Banner>
         <InboxReconnectionRequired

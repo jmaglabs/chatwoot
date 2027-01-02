@@ -1836,6 +1836,10 @@
         "6": "Saturday"
       }
     },
+    "EMAIL_SYNC": {
+      "LIST_FAILING": "New emails are not arriving. Open to see why.",
+      "FAILING": "The last attempts to fetch the emails of this inbox failed: {reason}. The system keeps trying on its own, up to 30 minutes apart, and tries again right after the IMAP settings are saved."
+    },
     "IMAP": {
       "TITLE": "IMAP",
       "SUBTITLE": "Set your IMAP details",

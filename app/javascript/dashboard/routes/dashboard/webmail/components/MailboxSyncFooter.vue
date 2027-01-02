@@ -5,6 +5,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import {
   formatSyncAgo,
   formatSyncTime,
+  syncNextAttempt,
   syncReasonKey,
   syncedAccounts,
 } from '../helpers/syncStatus';
@@ -36,10 +37,22 @@ onBeforeUnmount(() => clearInterval(timer));
 
 const keyFor = (base, showAccount) => (showAccount ? `${base}_FOR` : base);
 
+// Since when it fails, why and what to do, and when the next attempt is.
+const failureOf = (sync, accountName, options) => {
+  const failure = t(keyFor('WEBMAIL.SYNC.FAILED', props.showAccount), {
+    account: accountName,
+    since: formatSyncTime(sync.failing_since || sync.last_error_at, options),
+    reason: t(syncReasonKey(sync.error)),
+  });
+  const nextAttempt = syncNextAttempt(sync, options.now);
+  if (!nextAttempt) return failure;
+  const time = formatSyncTime(nextAttempt, options);
+  return `${failure} ${t('WEBMAIL.SYNC.NEXT_ATTEMPT', { time })}`;
+};
+
 const lines = computed(() =>
   syncedAccounts(props.accounts).map(account => {
-    const { last_success_at: lastSuccessAt, last_error_at: lastErrorAt } =
-      account.sync;
+    const { last_success_at: lastSuccessAt } = account.sync;
     const accountName = account.email || account.name;
     const options = { locale: locale.value, now: now.value };
     const status = lastSuccessAt
@@ -55,11 +68,7 @@ const lines = computed(() =>
           account: accountName,
         });
     const failure = account.sync.error
-      ? t(keyFor('WEBMAIL.SYNC.FAILED', props.showAccount), {
-          account: accountName,
-          time: formatSyncTime(lastErrorAt, options),
-          reason: t(syncReasonKey(account.sync.error)),
-        })
+      ? failureOf(account.sync, accountName, options)
       : '';
     return { id: account.id, status, failure };
   })
@@ -93,7 +102,7 @@ const hasFailure = computed(() => lines.value.some(line => line.failure));
             class="i-lucide-circle-alert mt-px size-3.5 flex-shrink-0"
             aria-hidden="true"
           />
-          {{ line.failure }}
+          <span class="min-w-0 break-words">{{ line.failure }}</span>
         </span>
       </li>
     </ul>

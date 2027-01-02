@@ -40,6 +40,9 @@ class Channel::Email < ApplicationRecord
   include Reauthorizable
 
   AUTHORIZATION_ERROR_THRESHOLD = 10
+  # What the email fetch signs in with.
+  IMAP_CONNECTION_ATTRS = %w[imap_enabled imap_login imap_password imap_address imap_port imap_enable_ssl imap_authentication
+                             provider_config].freeze
 
   # TODO: Remove guard once encryption keys become mandatory (target 3-4 releases out).
   if Chatwoot.encryption_configured?
@@ -56,6 +59,7 @@ class Channel::Email < ApplicationRecord
   validates :forward_to_email, uniqueness: true
 
   before_validation :ensure_forward_to_email, on: :create
+  after_update_commit :retry_email_fetch, if: -> { saved_changes.keys.intersect?(IMAP_CONNECTION_ATTRS) }
 
   def name
     'Email'
@@ -74,6 +78,11 @@ class Channel::Email < ApplicationRecord
   end
 
   private
+
+  # A fetch that is waiting after failed attempts tries the new settings right away.
+  def retry_email_fetch
+    Webmail::SyncStatus.retry_now(inbox) if inbox.present?
+  end
 
   def ensure_forward_to_email
     self.forward_to_email ||= "#{SecureRandom.hex}@#{account.inbound_email_domain}"

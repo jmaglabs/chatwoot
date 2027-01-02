@@ -160,5 +160,59 @@ RSpec.describe MessageTemplatePreview do
 
       expect(message.reload.additional_attributes).to eq({})
     end
+
+    # Its address comes with the values: the conversation loads it only when asked.
+    context 'with media in the title' do
+      let(:address) { 'https://example.com/arquivo' }
+
+      def media_title(format, header = { 'media_url' => address })
+        templates.first['components'].unshift({ 'type' => 'HEADER', 'format' => format })
+        params['processed_params'] = { 'body' => { '1' => 'Ana' }, 'header' => header }
+      end
+
+      def title_of(message)
+        Message.find(message.id).template_preview['header']
+      end
+
+      %w[IMAGE VIDEO DOCUMENT].each do |format|
+        it "makes the #{format.downcase} wait for a click and keeps the values as written" do
+          media_title(format)
+          message = build_message(machine_written: true).tap(&:save!)
+
+          expect(title_of(message)).to eq('type' => format.downcase, 'url' => address, 'load' => 'click')
+          expect(message.reload.additional_attributes['template_params']).to eq(params)
+        end
+      end
+
+      it 'does so in a message of the template type too' do
+        media_title('IMAGE')
+
+        expect(title_of(build_message(machine_written: true, message_type: :template).tap(&:save!))).to include('load' => 'click')
+      end
+
+      it 'shows it right away in the copy of a person' do
+        media_title('IMAGE')
+
+        expect(title_of(build_message.tap(&:save!))).to eq('type' => 'image', 'url' => address)
+      end
+
+      it 'decides it on the server, whatever copy comes with the request', :aggregate_failures do
+        media_title('IMAGE')
+        waiting = { 'template_params' => params, 'template_preview' => { 'header' => { 'type' => 'image', 'url' => address, 'load' => 'click' } } }
+        showing = { 'template_params' => params, 'template_preview' => { 'header' => { 'type' => 'image', 'url' => address } } }
+
+        expect(title_of(build_message(additional_attributes: waiting).tap(&:save!))).to eq('type' => 'image', 'url' => address)
+        expect(title_of(build_message(machine_written: true, additional_attributes: showing).tap(&:save!))).to include('load' => 'click')
+      end
+
+      it 'marks nothing when the title has no address to load', :aggregate_failures do
+        media_title('IMAGE', { 'media_url' => 'ftp://example.com/a.jpg', 'media_name' => 'a.jpg' })
+        expect(title_of(build_message(machine_written: true).tap(&:save!))).to eq('type' => 'image', 'name' => 'a.jpg')
+
+        templates.first['components'][0] = { 'type' => 'HEADER', 'format' => 'TEXT', 'text' => 'Aviso' }
+        channel.update!(message_templates: templates)
+        expect(title_of(build_message(machine_written: true).tap(&:save!))).to eq('type' => 'text', 'text' => 'Aviso')
+      end
+    end
   end
 end

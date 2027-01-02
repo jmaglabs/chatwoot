@@ -52,7 +52,10 @@
       "LOCATION": "Location",
       "BUTTON": "Button",
       "CUSTOMER_ONLY": "Only the customer can use this button",
-      "CODE_COPIED": "Code copied"
+      "CODE_COPIED": "Code copied",
+      "SHOW_IMAGE": "Show image",
+      "SHOW_VIDEO": "Show video",
+      "SHOW_MEDIA_HINT": "It comes from an external address and only loads when you ask."
     }
   }
 }

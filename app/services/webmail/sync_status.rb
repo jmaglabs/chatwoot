@@ -4,9 +4,22 @@ require 'net/imap'
 # shown under the mailbox list. Kept in Redis (no migration): it is a status,
 # not a record. Failures keep only a reason code; the server's own message can
 # hold addresses or other details and never reaches the browser.
+#
+# It also spaces out the fetches of an inbox that is failing, so that a provider
+# refusing the account is not asked to sign it in again every minute.
 class Webmail::SyncStatus
   KEY = 'WEBMAIL::SYNC_STATUS::%<inbox_id>d'.freeze
   TTL = 30.days.to_i
+
+  # Minutes to wait after 1, 2, 3, 4 and 5 or more failures in a row.
+  RETRY_AFTER_MINUTES = [2, 4, 8, 15, 30].freeze
+  # The last minutes of the day have no wait. The first fetch that works reads the emails
+  # dated from the day before, and a wait that ended after midnight would move that date a
+  # day forward, past emails that the fetch of every minute would have read.
+  DAY_END_WITHOUT_WAIT = 5.minutes
+  # Failures in a row that make the problem show to the administrators. Providers refuse a
+  # sign in now and then, so one or two are not news.
+  PERSISTENT_AFTER = 3
 
   AUTH_PATTERN = Regexp.union(
     /AUTHENTICATIONFAILED/i, /AUTHENTICATE failed/i, /LOGIN failed/i, /Invalid credentials/i,
@@ -26,22 +39,47 @@ class Webmail::SyncStatus
 
   class << self
     def record_success(inbox)
-      write(inbox, read(inbox).merge('last_success_at' => Time.current.to_i, 'last_error_at' => nil, 'error' => nil))
+      change(inbox) do |data|
+        data.merge('last_success_at' => Time.current.to_i, 'last_error_at' => nil, 'error' => nil,
+                   'failures' => nil, 'failing_since' => nil, 'next_attempt_at' => nil)
+      end
     end
 
-    def record_failure(inbox, reason)
+    # `wait: false` is for a failure that never reached the mail server, such as a token the
+    # provider did not renew. A channel that waits for a new sign in has not tried at all.
+    def record_failure(inbox, reason, wait: true)
       reason = REASONS.include?(reason.to_s) ? reason.to_s : 'unknown'
-      write(inbox, read(inbox).merge('last_error_at' => Time.current.to_i, 'error' => reason))
+      change(inbox) do |data|
+        now = Time.current.to_i
+        data = data.merge('last_error_at' => now, 'error' => reason, 'failing_since' => data['failing_since'] || now)
+        next data if reason == 'reauthorization'
+
+        failures = data['failures'].to_i + 1
+        data.merge('failures' => failures, 'next_attempt_at' => (next_attempt_at(failures) if wait))
+      end
     end
 
-    # { last_success_at:, last_error_at:, error: } with unix seconds; the error
-    # is set only when the last attempt failed.
+    # True while the fetch leaves the provider alone after failed attempts.
+    def backing_off?(inbox)
+      read(inbox)['next_attempt_at'].to_i > Time.current.to_i
+    end
+
+    # The connection settings changed: the next fetch tries them without waiting.
+    def retry_now(inbox)
+      change(inbox) { |data| data.except('next_attempt_at') }
+    end
+
+    # Unix seconds. The error comes only for a problem worth showing (see visible_error),
+    # with the time the failures started and the time of the next attempt, when there is a wait.
     def for(inbox)
       data = read(inbox)
+      error = visible_error(data)
       {
         last_success_at: data['last_success_at'],
-        last_error_at: data['error'] ? data['last_error_at'] : nil,
-        error: data['error']
+        last_error_at: (data['last_error_at'] if error),
+        error: error,
+        failing_since: (data['failing_since'] if error),
+        next_attempt_at: (data['next_attempt_at'] if error)
       }
     end
 
@@ -61,6 +99,38 @@ class Webmail::SyncStatus
     end
 
     private
+
+    # Code of the problem the administrators see: a channel that waits for a new sign in, an
+    # inbox that never synced, or failures that keep coming.
+    def visible_error(data)
+      error = data['error']
+      return if error.blank?
+
+      error if error == 'reauthorization' || data['last_success_at'].blank? || data['failures'].to_i >= PERSISTENT_AFTER
+    end
+
+    # Whole minute, as the fetch is queued every minute.
+    def next_attempt_at(failures)
+      now = Time.current
+      day_end = now.tomorrow.beginning_of_day - DAY_END_WITHOUT_WAIT
+      return if now >= day_end
+
+      wait = RETRY_AFTER_MINUTES[[failures, RETRY_AFTER_MINUTES.size].min - 1].minutes
+      [(now + wait).beginning_of_minute, day_end].min.to_i
+    end
+
+    # Saves what the block makes of the status. When the problem shown to the administrators
+    # changes, the inbox list kept by the browsers is refreshed.
+    def change(inbox)
+      before = read(inbox)
+      after = yield(before)
+      return if after == before
+
+      write(inbox, after)
+      inbox.update_account_cache if visible_error(after) != visible_error(before)
+    rescue StandardError => e
+      Rails.logger.warn "[Webmail::SyncStatus] Could not update the sync status of inbox #{inbox.id}: #{e.class}"
+    end
 
     # The server says NO both to a wrong password and to other requests.
     def no_response_reason(error)

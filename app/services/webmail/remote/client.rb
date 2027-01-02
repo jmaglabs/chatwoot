@@ -3,10 +3,18 @@ require 'net/imap'
 # Short read-only IMAP session of an email inbox, for the folders the Webmail
 # reads straight from the provider. Folders are opened with EXAMINE and emails
 # read with BODY.PEEK, so nothing is marked, moved or deleted there.
+#
+# Every request signs in again, so the sessions of one inbox are limited (see
+# Imap::ConnectionLimit) and each one ends with a LOGOUT.
 class Webmail::Remote::Client
   OPEN_TIMEOUT = 5
-  # Below the 15 seconds a web request may take (rack-timeout).
+  # With the LOGOUT, below the 15 seconds a web request may take (rack-timeout).
   SESSION_TIMEOUT = 12
+  # A session counts for the inbox until it is closed, or for this long when nobody closes it.
+  SLOT_SECONDS = 20
+  # How long a request waits for a free session of the inbox, and how often it looks again.
+  SLOT_WAIT = 3
+  SLOT_RETRY = 0.25
 
   PROVIDER_ERRORS = [
     OAuth2::Error, Faraday::Error, Net::IMAP::Error, Timeout::Error, OpenSSL::SSL::SSLError, SystemCallError, SocketError, IOError
@@ -28,12 +36,13 @@ class Webmail::Remote::Client
     raise Webmail::Remote::Error, :remote_login_expired if @channel.reauthorization_required?
 
     Timeout.timeout(SESSION_TIMEOUT) do
+      take_slot
       connect
       yield self
     end
   rescue *PROVIDER_ERRORS => e
     Rails.logger.warn "[Webmail::Remote] Inbox #{@inbox.id}: #{e.class}"
-    raise Webmail::Remote::Error, Webmail::SyncStatus.reason_for(e) == 'auth' ? :remote_login_expired : :remote_unavailable
+    raise Webmail::Remote::Error, error_key(e)
   ensure
     disconnect
   end
@@ -71,6 +80,27 @@ class Webmail::Remote::Client
 
   private
 
+  def take_slot
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + SLOT_WAIT
+    until (@slot = connection_limit.take_for_webmail(SLOT_SECONDS))
+      raise Webmail::Remote::Error, :remote_busy if Process.clock_gettime(Process::CLOCK_MONOTONIC) >= deadline
+
+      sleep SLOT_RETRY
+    end
+  end
+
+  def connection_limit
+    @connection_limit ||= Imap::ConnectionLimit.new(@inbox)
+  end
+
+  # A token the provider did not renew asks for a new connection of the account. A sign in the
+  # mail server refused may be a passing refusal, so nobody is told that the login expired.
+  def error_key(error)
+    return :remote_login_expired if error.is_a?(OAuth2::Error)
+
+    Webmail::SyncStatus.reason_for(error) == 'auth' ? :remote_login_refused : :remote_unavailable
+  end
+
   def connect
     mechanism, password = credentials
     @imap = SafeMailServer::ImapClient.new(@channel.imap_address, port: @channel.imap_port, ssl: @channel.imap_enable_ssl, open_timeout: OPEN_TIMEOUT)
@@ -96,8 +126,7 @@ class Webmail::Remote::Client
   end
 
   def disconnect
-    @imap&.disconnect
-  rescue StandardError
-    nil
+    Imap::Connection.close(@imap)
+    connection_limit.release(@slot)
   end
 end

@@ -55,17 +55,37 @@ RSpec.describe 'Webmail accounts API', :webmail, type: :request do
   it 'adds the last IMAP sync of IMAP inboxes only' do
     imap = create(:channel_email, :imap_email, account: account).inbox
     travel_to(Time.zone.parse('2026-12-16 13:00:00 UTC')) { Webmail::SyncStatus.record_success(imap) }
-    travel_to(Time.zone.parse('2026-12-16 13:05:00 UTC')) { Webmail::SyncStatus.record_failure(imap, 'auth') }
+    %w[13:05:00 13:07:00 13:11:00].each do |time|
+      travel_to(Time.zone.parse("2026-12-16 #{time} UTC")) { Webmail::SyncStatus.record_failure(imap, 'auth') }
+    end
 
     get path, headers: admin.create_new_auth_token, as: :json
 
     items = response.parsed_body['payload'].index_by { |item| item['id'] }
     expect(items[imap.id]['sync']).to eq(
       'last_success_at' => Time.zone.parse('2026-12-16 13:00:00 UTC').to_i,
-      'last_error_at' => Time.zone.parse('2026-12-16 13:05:00 UTC').to_i,
-      'error' => 'auth'
+      'last_error_at' => Time.zone.parse('2026-12-16 13:11:00 UTC').to_i,
+      'error' => 'auth',
+      'failing_since' => Time.zone.parse('2026-12-16 13:05:00 UTC').to_i,
+      'next_attempt_at' => Time.zone.parse('2026-12-16 13:19:00 UTC').to_i
     )
     expect(items[inbox.id]).not_to have_key('sync')
+  ensure
+    Redis::Alfred.delete(format(Webmail::SyncStatus::KEY, inbox_id: imap.id)) if imap
+  end
+
+  it 'keeps a passing failure of the IMAP sync to itself' do
+    imap = create(:channel_email, :imap_email, account: account).inbox
+    travel_to(Time.zone.parse('2026-12-16 13:00:00 UTC')) { Webmail::SyncStatus.record_success(imap) }
+    travel_to(Time.zone.parse('2026-12-16 13:05:00 UTC')) { Webmail::SyncStatus.record_failure(imap, 'auth') }
+
+    get path, headers: admin.create_new_auth_token, as: :json
+
+    sync = response.parsed_body['payload'].find { |item| item['id'] == imap.id }['sync']
+    expect(sync).to eq(
+      'last_success_at' => Time.zone.parse('2026-12-16 13:00:00 UTC').to_i,
+      'last_error_at' => nil, 'error' => nil, 'failing_since' => nil, 'next_attempt_at' => nil
+    )
   ensure
     Redis::Alfred.delete(format(Webmail::SyncStatus::KEY, inbox_id: imap.id)) if imap
   end

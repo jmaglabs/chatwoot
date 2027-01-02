@@ -66,17 +66,18 @@
       "NEVER": "Not synced yet",
       "NEVER_FOR": "{account}: not synced yet",
       "JUST_NOW": "just now",
-      "FAILED": "The last sync failed ({time}): {reason}.",
-      "FAILED_FOR": "{account}: the last sync failed ({time}): {reason}.",
+      "FAILED": "The sync has been failing since {since}: {reason}.",
+      "FAILED_FOR": "{account}: the sync has been failing since {since}: {reason}.",
+      "NEXT_ATTEMPT": "Next attempt: {time}.",
       "REFRESH": "Refresh the list",
       "REASONS": {
-        "AUTH": "the server refused the username or password. Check the password (or app password) in the inbox settings",
-        "REAUTHORIZATION": "the account needs to be connected again",
-        "CONNECTION": "could not connect to the IMAP server. Check the address and port",
-        "TIMEOUT": "the IMAP server did not answer in time",
-        "SSL": "the secure connection (SSL/TLS) to the IMAP server failed",
-        "SERVER": "the IMAP server refused the request",
-        "UNKNOWN": "unexpected error while fetching emails"
+        "AUTH": "the mail server refused the sign-in. If the account signs in with a password, check the username and the password (or app password) in the IMAP settings. If everything is right, the provider may be limiting the access to this account",
+        "REAUTHORIZATION": "the account needs to be connected again in the inbox settings",
+        "CONNECTION": "could not connect to the mail server. Check the address and port in the IMAP settings",
+        "TIMEOUT": "the mail server did not answer in time. If it keeps happening, check the address and port in the IMAP settings",
+        "SSL": "the secure connection (SSL/TLS) to the mail server failed. Check the port and the SSL option in the IMAP settings",
+        "SERVER": "the mail server refused to open the mailbox. Check with the provider that the account is active, that IMAP access is enabled and that it is not blocked for too many sign-ins",
+        "UNKNOWN": "unexpected error while fetching emails. If it keeps happening, contact whoever manages the system"
       }
     },
     "EMPTY": {
