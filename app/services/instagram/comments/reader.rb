@@ -4,10 +4,12 @@ class Instagram::Comments::Reader
   pattr_initialize [:inbox!]
 
   # Posts with comments we have not read yet are read in the background, so "Todas as publicações" is complete too.
-  def posts(after: nil)
+  # follow: false is for the reading made every few hours (Social::ProfileReading), which goes much further back than a
+  # person does: it reads again only the comments already read here, and leaves the other posts to who opens them.
+  def posts(after: nil, follow: true)
     items, after = api.posts(after: after)
     posts = items.map { |attributes| save_post(attributes) }
-    posts.each { |post| Instagram::ReadCommentsJob.perform_later(post) if unread_comments?(post) }
+    posts.each { |post| Instagram::ReadCommentsJob.perform_later(post) if unread_comments?(post, follow) }
     [posts, after]
   end
 
@@ -33,8 +35,10 @@ class Instagram::Comments::Reader
     @api ||= inbox.channel.comments_api
   end
 
-  def unread_comments?(post)
-    post.comments_count.positive? && (post.comments_synced_at.nil? || post.saved_change_to_comments_count?)
+  def unread_comments?(post, follow)
+    return false unless post.comments_count.positive?
+
+    post.comments_synced_at.nil? ? follow : post.saved_change_to_comments_count?
   end
 
   def save_post(attributes, retried: false)

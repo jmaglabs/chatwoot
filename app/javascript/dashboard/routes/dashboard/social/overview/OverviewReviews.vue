@@ -6,11 +6,12 @@ import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useRouteAccess } from 'dashboard/composables/useRouteAccess';
 import StarRating from '../../googleBusiness/components/StarRating.vue';
-import { formatReportDate } from '../../settings/reports/helpers/reportDates';
+import { dateIn } from './overview';
 import OverviewCard from './OverviewCard.vue';
 
 const props = defineProps({
   reviews: { type: Array, required: true }, // `reviews.latest` of the API
+  timeZone: { type: String, required: true }, // the one of the account
   // With more than one profile, each review tells which one it is about.
   showProfile: { type: Boolean, default: false },
 });
@@ -25,8 +26,7 @@ const rows = computed(() =>
     facts: [
       review.reviewer_name || t('SOCIAL_OVERVIEW.GOOGLE.LATEST.ANONYMOUS'),
       props.showProfile && review.profile,
-      review.reviewed_at &&
-        formatReportDate(new Date(review.reviewed_at * 1000), locale.value),
+      dateIn(review.reviewed_at, props.timeZone, locale.value),
     ].filter(Boolean),
     comment: review.comment,
     replied: review.replied,
@@ -52,7 +52,8 @@ const rows = computed(() =>
         <div
           class="flex flex-wrap items-center justify-between min-w-0 gap-x-3 gap-y-1"
         >
-          <StarRating :rating="row.rating" />
+          <!-- Google keeps some reviews without the stars. -->
+          <StarRating v-if="row.rating" :rating="row.rating" />
           <span
             v-if="row.replied"
             class="inline-flex items-center gap-1 text-xs font-medium text-n-teal-11"

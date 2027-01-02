@@ -1,6 +1,7 @@
 <script setup>
 // The next posts and stories to go out, for who manages the networks: each
-// one opens its editor, and the lists of the scheduled ones are one tap away.
+// one that still waits opens its editor, and the lists of the scheduled ones
+// are one tap away.
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
@@ -9,6 +10,7 @@ import { useRouteAccess } from 'dashboard/composables/useRouteAccess';
 import NetworkName from '../components/NetworkName.vue';
 import { formatTime } from '../calendar';
 import { excerpt } from './overview';
+import { usePostWays } from './usePostWays';
 
 const props = defineProps({
   publications: { type: Object, required: true }, // the block of the API
@@ -18,8 +20,9 @@ const props = defineProps({
 const { t } = useI18n();
 const { resolvedLocale } = useLocale();
 const { wayTo } = useRouteAccess();
+const { postsOf, editorOf } = usePostWays();
 
-const EDITORS = { post: 'social_posts_edit', story: 'social_stories_edit' };
+const SCHEDULED = 'scheduled';
 const ICONS = {
   post: 'i-lucide-calendar-days',
   story: 'i-lucide-circle-dashed',
@@ -27,7 +30,7 @@ const ICONS = {
 
 // What is going out right now has no time left to show.
 const timeOf = item =>
-  item.status === 'scheduled' && item.scheduled_at
+  item.status === SCHEDULED && item.scheduled_at
     ? formatTime(item.scheduled_at, resolvedLocale.value, props.timeZone)
     : t('SOCIAL_OVERVIEW.NOW.UPCOMING.NOW');
 
@@ -46,11 +49,8 @@ const rows = computed(() =>
       text:
         text || (isStory ? '' : t('SOCIAL_OVERVIEW.NOW.UPCOMING.NO_CAPTION')),
       networks: item.networks || [],
-      to: wayTo(
-        isStory ? EDITORS.story : EDITORS.post,
-        {},
-        { publicationId: item.id }
-      ),
+      // What is already going out can no longer be changed.
+      to: item.status === SCHEDULED ? editorOf(item) : null,
     };
   })
 );
@@ -61,7 +61,7 @@ const links = computed(() => {
     {
       key: 'posts',
       count: posts.scheduled,
-      to: wayTo('social_posts', { view: 'scheduled' }),
+      to: postsOf(SCHEDULED),
       label: t('SOCIAL_OVERVIEW.NOW.UPCOMING.POSTS', {
         count: posts.scheduled,
       }),
@@ -69,7 +69,7 @@ const links = computed(() => {
     {
       key: 'stories',
       count: stories.scheduled,
-      to: wayTo('social_stories', { view: 'scheduled' }),
+      to: wayTo('social_stories', { view: SCHEDULED }),
       label: t('SOCIAL_OVERVIEW.NOW.UPCOMING.STORIES', {
         count: stories.scheduled,
       }),

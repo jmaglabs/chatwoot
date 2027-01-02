@@ -8,13 +8,13 @@ import { useI18n } from 'vue-i18n';
 import { useRouteAccess } from 'dashboard/composables/useRouteAccess';
 import AdPicture from '../../crm/ads/AdPicture.vue';
 import { formatCount, safeLink } from '../../crm/ads/helpers';
-import { formatReportDate } from '../../settings/reports/helpers/reportDates';
 import NetworkName from '../components/NetworkName.vue';
-import { excerpt } from './overview';
+import { dateIn, excerpt } from './overview';
 import OverviewCard from './OverviewCard.vue';
 
 const props = defineProps({
   posts: { type: Array, required: true }, // `posts.top` of the API
+  timeZone: { type: String, required: true }, // the one of the account
 });
 
 const { t, locale } = useI18n();
@@ -32,9 +32,7 @@ const rows = computed(() =>
     text:
       excerpt(post.caption, 110) || t('SOCIAL_OVERVIEW.SOCIAL.TOP.NO_CAPTION'),
     network: post.network,
-    date: post.posted_at
-      ? formatReportDate(new Date(post.posted_at * 1000), locale.value)
-      : '',
+    date: dateIn(post.posted_at, props.timeZone, locale.value),
     // Not every network tells the likes.
     numbers: [
       known(post.like_count) &&

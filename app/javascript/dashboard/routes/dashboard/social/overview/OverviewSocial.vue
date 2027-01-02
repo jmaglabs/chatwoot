@@ -22,6 +22,7 @@ const props = defineProps({
   comments: { type: Object, default: null },
   posts: { type: Object, default: null },
   days: { type: Number, required: true },
+  timeZone: { type: String, required: true }, // the one of the account
 });
 
 const { t, locale } = useI18n();
@@ -308,7 +309,11 @@ const topPosts = computed(() => props.posts?.top || []);
           <OverviewBarList :items="answeredBy" tone="teal" />
         </OverviewCard>
       </div>
-      <OverviewTopPosts v-if="topPosts.length" :posts="topPosts" />
+      <OverviewTopPosts
+        v-if="topPosts.length"
+        :posts="topPosts"
+        :time-zone="timeZone"
+      />
     </template>
   </OverviewBlock>
 </template>

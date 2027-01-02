@@ -18,6 +18,7 @@ import OverviewStats from './OverviewStats.vue';
 const props = defineProps({
   reviews: { type: Object, required: true }, // the block of the API
   days: { type: Number, required: true },
+  timeZone: { type: String, required: true }, // the one of the account
   // More than one profile connected: each review tells which one it is about.
   showProfile: { type: Boolean, default: false },
 });
@@ -160,6 +161,7 @@ const latest = computed(() => props.reviews.latest || []);
         <OverviewReviews
           v-if="latest.length"
           :reviews="latest"
+          :time-zone="timeZone"
           :show-profile="showProfile"
         />
       </div>

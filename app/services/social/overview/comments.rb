@@ -6,7 +6,8 @@
 #                                   many of those have an answer by now: a reply of the profile or a private message
 #   response_seconds                the median time between the comment and its answer
 #   answered_by                     who answered the ones of the period: an automation, the AI, or the team (here or in
-#                                   the app of the network, which looks the same from here)
+#                                   the app of the network, which looks the same from here). An automation that was
+#                                   deleted took its runs with it: what it answered counts as of the team from then on
 #   by_network                      the comments received in the period per network
 #   daily                           received and answered per day
 #   hours                           [day of the week (0 is Sunday), hour, comments] of the period, in the time of the account

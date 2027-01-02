@@ -5,6 +5,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { useRouteAccess } from 'dashboard/composables/useRouteAccess';
+import { usePostWays } from './usePostWays';
 
 const props = defineProps({
   // The blocks of the API; null for who may not open their pages.
@@ -16,6 +17,7 @@ const props = defineProps({
 
 const { t } = useI18n();
 const { wayTo } = useRouteAccess();
+const { newPost } = usePostWays();
 
 const steps = computed(() => {
   const { publications, automations } = props;
@@ -27,7 +29,7 @@ const steps = computed(() => {
       title: t('SOCIAL_OVERVIEW.NEXT_STEPS.FIRST_POST.TITLE'),
       text: t('SOCIAL_OVERVIEW.NEXT_STEPS.FIRST_POST.TEXT'),
       action: t('SOCIAL_OVERVIEW.NEXT_STEPS.FIRST_POST.ACTION'),
-      route: 'social_posts_new',
+      way: newPost,
     },
     {
       key: 'STORY_RULE',
@@ -39,7 +41,7 @@ const steps = computed(() => {
       title: t('SOCIAL_OVERVIEW.NEXT_STEPS.STORY_RULE.TITLE'),
       text: t('SOCIAL_OVERVIEW.NEXT_STEPS.STORY_RULE.TEXT'),
       action: t('SOCIAL_OVERVIEW.NEXT_STEPS.STORY_RULE.ACTION'),
-      route: 'social_story_rules_new',
+      way: () => wayTo('social_story_rules_new'),
     },
     {
       key: 'AUTOMATION',
@@ -48,7 +50,7 @@ const steps = computed(() => {
       title: t('SOCIAL_OVERVIEW.NEXT_STEPS.AUTOMATION.TITLE'),
       text: t('SOCIAL_OVERVIEW.NEXT_STEPS.AUTOMATION.TEXT'),
       action: t('SOCIAL_OVERVIEW.NEXT_STEPS.AUTOMATION.ACTION'),
-      route: 'instagram_comment_automations_new',
+      way: () => wayTo('instagram_comment_automations_new'),
     },
     {
       key: 'LIBRARY',
@@ -57,11 +59,11 @@ const steps = computed(() => {
       title: t('SOCIAL_OVERVIEW.NEXT_STEPS.LIBRARY.TITLE'),
       text: t('SOCIAL_OVERVIEW.NEXT_STEPS.LIBRARY.TEXT'),
       action: t('SOCIAL_OVERVIEW.NEXT_STEPS.LIBRARY.ACTION'),
-      route: 'social_library',
+      way: () => wayTo('social_library'),
     },
   ]
     .filter(step => step.wanted)
-    .map(step => ({ ...step, to: wayTo(step.route) }))
+    .map(step => ({ ...step, to: step.way() }))
     .filter(step => step.to);
 });
 </script>

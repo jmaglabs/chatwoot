@@ -250,11 +250,13 @@ const connectionsSection = ref(null);
             :comments="overview.comments"
             :posts="overview.posts"
             :days="period.days"
+            :time-zone="period.time_zone"
           />
           <OverviewGoogle
             v-if="shown.google"
             :reviews="overview.reviews"
             :days="period.days"
+            :time-zone="period.time_zone"
             :show-profile="hasManyGoogleProfiles"
           />
           <OverviewAds

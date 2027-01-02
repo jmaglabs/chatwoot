@@ -53,6 +53,24 @@ RSpec.describe Social::Overview do
 
       expect(overview(days: 7)[:period]).to include(from: '2026-12-12', to: '2026-12-18')
     end
+
+    it 'keeps each comment on its day when the clocks of the account change' do
+      account.update!(reporting_timezone: 'America/New_York')
+      new_york = ActiveSupport::TimeZone['America/New_York']
+      # There the clocks went one hour forward on Sunday, 2027-03-14: a day of 23 hours, the first of these 7.
+      travel_to new_york.parse('2027-03-20 12:00')
+      post = create(:instagram_post, inbox: instagram)
+      ['03-13 23:30', '03-14 00:30', '03-14 23:30', '03-15 00:30'].each do |time|
+        create(:instagram_comment, instagram_post: post, commented_at: new_york.parse("2027-#{time}"))
+      end
+
+      result = overview(days: 7)
+
+      expect(result[:period]).to include(from: '2027-03-14', to: '2027-03-20', previous_from: '2027-03-07', previous_to: '2027-03-13')
+      expect(result[:comments]).to include(received: pair(3, 1), hours: [[0, 0, 1], [0, 23, 1], [1, 0, 1]])
+      expect(result[:comments][:daily].first(2)).to eq([{ date: '2027-03-14', received: 2, answered: 0 },
+                                                        { date: '2027-03-15', received: 1, answered: 0 }])
+    end
   end
 
   describe 'without anything connected' do
@@ -330,6 +348,19 @@ RSpec.describe Social::Overview do
       half.targets.first.update!(status: 'published', published_at: at('12-13 10:00'))
 
       expect(publications[:made]).to eq(posts: pair(3, 1), stories: pair(1, 1))
+    end
+
+    it 'counts a post once, on the day its first network went out, when the other one went out later' do
+      # The period starts on 11-19: one network before it and the other after a new try, already inside it.
+      across = published('11-17 10:00', inboxes: [instagram, page])
+      across.targets.last.update!(published_at: at('11-20 10:00'))
+      # The first network went out before the two periods.
+      old = published('10-15 10:00', inboxes: [instagram, page])
+      old.targets.last.update!(published_at: at('10-21 10:00'))
+      late = published('12-01 10:00', :story, inboxes: [instagram, page])
+      late.targets.last.update!(published_at: at('12-05 10:00'))
+
+      expect(publications[:made]).to eq(posts: pair(0, 1), stories: pair(1, 0))
     end
 
     it 'counts the automatic stories and the files of the library' do

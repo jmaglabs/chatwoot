@@ -52,7 +52,7 @@
     },
     "SOCIAL": {
       "TITLE": "Publicações e comentários",
-      "HINT": "Publicações que saíram nos perfis conectados, feitas aqui ou nos aplicativos das redes.",
+      "HINT": "Publicações que saíram nos perfis conectados, feitas aqui ou nos aplicativos das redes. Os números são lidos das redes a cada poucas horas.",
       "OPEN": "Abrir comentários",
       "EMPTY": "Nenhuma publicação nem comentário neste período.",
       "STATS": {

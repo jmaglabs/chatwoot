@@ -4,9 +4,9 @@
 // exists: a number that would be zero is left out.
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRouteAccess } from 'dashboard/composables/useRouteAccess';
 import { formatCount } from '../../crm/ads/helpers';
 import { tileOf } from './overview';
+import { usePostWays } from './usePostWays';
 import OverviewBlock from './OverviewBlock.vue';
 import OverviewStats from './OverviewStats.vue';
 
@@ -16,7 +16,7 @@ const props = defineProps({
 });
 
 const { t, locale } = useI18n();
-const { wayTo } = useRouteAccess();
+const { postsOf } = usePostWays();
 
 const count = value => formatCount(value, locale.value);
 
@@ -73,7 +73,7 @@ const tiles = computed(() => {
     :title="t('SOCIAL_OVERVIEW.MADE.TITLE')"
     icon="i-lucide-calendar-days"
     :hint="t('SOCIAL_OVERVIEW.MADE.HINT')"
-    :to="wayTo('social_posts')"
+    :to="postsOf()"
     :link-label="t('SOCIAL_OVERVIEW.MADE.OPEN')"
     data-overview-block="made"
   >

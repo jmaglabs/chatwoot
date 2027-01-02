@@ -6,6 +6,8 @@
 #                   of those: private messages and public replies that went out, and conversations they opened
 #   failed          of those: the ones that ended in a failure (not what was left to the team)
 #   top             the automations that took the most comments in the period
+#
+# These are the numbers of the automations that exist: a deleted one took its runs with it.
 class Social::Overview::Automations
   COLUMN = 'instagram_comment_automation_runs.created_at'.freeze
   TOP = 5

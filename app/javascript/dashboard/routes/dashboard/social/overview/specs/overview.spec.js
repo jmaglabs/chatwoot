@@ -1,6 +1,7 @@
 import {
   NOTHING,
   changeOf,
+  dateIn,
   dayOf,
   excerpt,
   hoursGrid,
@@ -40,6 +41,22 @@ describe('dayOf', () => {
     expect([day.getFullYear(), day.getMonth(), day.getDate()]).toEqual([
       2027, 2, 1,
     ]);
+  });
+});
+
+describe('dateIn', () => {
+  // 01:30 UTC of April 1st.
+  const moment = Date.UTC(2027, 3, 1, 1, 30) / 1000;
+
+  it('is the day the account lived, not the one of this computer', () => {
+    expect(dateIn(moment, 'America/Sao_Paulo', 'en')).toBe('03/31/2027');
+    expect(dateIn(moment, 'Asia/Tokyo', 'en')).toBe('04/01/2027');
+    expect(dateIn(moment, 'America/Sao_Paulo', 'pt_BR')).toBe('31/03/2027');
+  });
+
+  it('has nothing to show without a moment', () => {
+    expect(dateIn(null, 'America/Sao_Paulo', 'en')).toBe('');
+    expect(dateIn(undefined, 'America/Sao_Paulo', 'en')).toBe('');
   });
 });
 

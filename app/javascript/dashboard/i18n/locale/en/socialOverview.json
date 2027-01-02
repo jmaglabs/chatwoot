@@ -52,7 +52,7 @@
     },
     "SOCIAL": {
       "TITLE": "Posts and comments",
-      "HINT": "Posts that went out on the connected profiles, made here or in the apps of the networks.",
+      "HINT": "Posts that went out on the connected profiles, made here or in the apps of the networks. Their numbers are read from the networks every few hours.",
       "OPEN": "Open the comments",
       "EMPTY": "No posts and no comments in this period.",
       "STATS": {

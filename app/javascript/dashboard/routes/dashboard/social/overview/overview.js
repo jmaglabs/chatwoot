@@ -7,6 +7,7 @@ import {
   toIntlLocale,
 } from '../../settings/reports/helpers/reportDates';
 import { shareOf } from '../../settings/reports/helpers/reportNumbers';
+import { dayIn } from '../calendar';
 
 export const PERIODS = [7, 30, 90];
 export const DEFAULT_PERIOD = 30;
@@ -19,6 +20,12 @@ export const periodOf = value => {
 // A day of the API ('YYYY-MM-DD', already in the time of the account) at noon
 // of this computer, so that no time zone shows it as the day before.
 export const dayOf = date => new Date(`${date}T12:00:00`);
+
+// The day of a moment of the API (seconds since 1970) as the account lives it,
+// the same one the numbers of the period were counted in: a post of 22:30 is
+// not of the day after for who opens the page somewhere else.
+export const dateIn = (time, timeZone, locale) =>
+  time ? formatReportDate(dayOf(dayIn(time, timeZone)), locale) : '';
 
 // One color per thing, the same in every chart and in both themes. The
 // comments are one hue in two steps, answered the strong one: the two parts of

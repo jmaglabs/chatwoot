@@ -68,9 +68,13 @@ const AGENT = ['agent'];
 // A custom role that only manages the networks: no comments, no reviews.
 const PUBLISHER = ['custom_role', 'social_manage'];
 
+// An account with the modules of Instagram and of Facebook turned off: what
+// it has of the social networks is only Google Business.
+const WITHOUT_META = { channel_instagram: false, channel_facebook: false };
+
 // The access rules are the real ones (usePolicy over the routes of the
 // system): only the session and the account are made up.
-const storeFor = permissions => ({
+const storeFor = (permissions, modules = {}) => ({
   getters: {
     getCurrentUser: {
       id: 3,
@@ -86,6 +90,7 @@ const storeFor = permissions => ({
         channel_instagram: true,
         channel_facebook: true,
         crm_ads: true,
+        ...modules,
       },
     }),
     'accounts/isFeatureEnabledonAccount': () => true,
@@ -461,14 +466,18 @@ describe('SocialOverview', () => {
   let wrapper;
   let router;
 
-  const open = async ({ address = HOME, person = ADMINISTRATOR } = {}) => {
+  const open = async ({
+    address = HOME,
+    person = ADMINISTRATOR,
+    modules = {},
+  } = {}) => {
     router = await routerAt(address);
     wrapper = mount(SocialOverview, {
       attachTo: document.body,
       slots: { default: '<nav data-shortcuts />' },
       global: {
         plugins: [router],
-        config: { globalProperties: { $store: storeFor(person) } },
+        config: { globalProperties: { $store: storeFor(person, modules) } },
       },
     });
     await flushPromises();
@@ -674,14 +683,16 @@ describe('SocialOverview', () => {
       expect(document.activeElement).toBe(connections);
     });
 
-    it('shows what goes out next, each one opening its editor', () => {
+    it('shows what goes out next, what still waits opening its editor', () => {
       const items = wrapper.findAll('[data-upcoming-item]');
 
+      // The story is already going out: its editor would only refuse it.
       expect(items.map(item => item.attributes('href'))).toEqual([
         inAccount('social/posts/31/edit'),
-        inAccount('social/stories/32/edit'),
+        undefined,
         inAccount('social/posts/33/edit'),
       ]);
+      expect(items[1].element.tagName).toBe('DIV');
       // 13:30 UTC, in the time of the account.
       expect(items[0].text()).toMatch(/Apr 2, 2027, 10:30\sAM/);
       expect(items[0].text()).toContain('Post');
@@ -1357,6 +1368,22 @@ describe('SocialOverview', () => {
       expect(wrapper.find('[data-overview-currencies]').exists()).toBe(false);
     });
 
+    it('draws no stars for a review that came without them', async () => {
+      answerWith(
+        everything({
+          reviews: reviewsOf({
+            latest: [{ ...reviewsOf().latest[1], rating: null }],
+          }),
+        })
+      );
+      await open();
+
+      const review = wrapper.find('[data-latest-review]');
+      expect(review.find('[role="img"]').exists()).toBe(false);
+      expect(review.text()).toContain('Anonymous customer');
+      expect(review.text()).toContain('No reply');
+    });
+
     it('tells the profile of a review when there is more than one', async () => {
       answerWith(
         everything({
@@ -1370,6 +1397,28 @@ describe('SocialOverview', () => {
 
       expect(wrapper.find('[data-latest-review]').text()).toContain(
         'Shop Downtown'
+      );
+    });
+  });
+
+  describe('the day of a post and of a review', () => {
+    it('is the one of the account, wherever the page is opened', async () => {
+      // 01:30 UTC of April 1st is still the night of March 31st in the
+      // account, three hours behind.
+      const late = at(4, 1, 1, 30);
+      answerWith(
+        everything({
+          posts: postsOf({ top: [{ ...postsOf().top[0], posted_at: late }] }),
+          reviews: reviewsOf({
+            latest: [{ ...reviewsOf().latest[0], reviewed_at: late }],
+          }),
+        })
+      );
+      await open();
+
+      expect(wrapper.find('[data-top-post]').text()).toContain('03/31/2027');
+      expect(wrapper.find('[data-latest-review]').text()).toContain(
+        '03/31/2027'
       );
     });
   });
@@ -1490,6 +1539,114 @@ describe('SocialOverview', () => {
       expect(blockOf('ads').find('[data-overview-link]').exists()).toBe(false);
       expect(blockOf('automations').find('a').exists()).toBe(false);
       expect(wrapper.find('[data-latest-review-reply]').exists()).toBe(false);
+    });
+  });
+
+  describe('the posts that go only to Google', () => {
+    const GOOGLE_POST = {
+      id: 34,
+      kind: 'post',
+      caption: 'Open on Sunday',
+      status: 'scheduled',
+      scheduled_at: at(4, 2, 13, 30),
+      published_at: null,
+      networks: ['google'],
+    };
+    const NO_STORIES = { scheduled: 0, drafts: 0, failed: 0 };
+    const steps = () =>
+      wrapper
+        .findAll('[data-next-step]')
+        .map(step => [
+          step.attributes('data-next-step'),
+          step.find('a').attributes('href'),
+        ]);
+
+    it('open in the editor of Google, which has what only Google asks', async () => {
+      answerWith(
+        everything({ publications: publicationsOf({ next: [GOOGLE_POST] }) })
+      );
+      await open();
+
+      expect(wrapper.find('[data-upcoming-item]').attributes('href')).toBe(
+        inAccount('google-business/posts/34/edit')
+      );
+      // The lists of every network stay in the posts of the system.
+      expect(
+        wrapper.find('[data-now="FAILED_POSTS"] a').attributes('href')
+      ).toBe(inAccount('social/posts?view=failed'));
+    });
+
+    it('have their own lists in an account without Instagram nor Facebook', async () => {
+      // The posts of the system do not open there: without this, the numbers
+      // would be on the page with no way to what they count.
+      answerWith(
+        nothing({
+          publications: publicationsOf({
+            waiting: {
+              posts: { scheduled: 1, drafts: 0, failed: 1 },
+              stories: NO_STORIES,
+            },
+            next: [GOOGLE_POST],
+            made: { posts: pair(2, 1), stories: pair(0, 0) },
+            story_rules: { total: 0, active: 0 },
+            files: 0,
+          }),
+          reviews: reviewsOf(),
+          connections: [GOOGLE_PROFILE],
+        })
+      );
+      await open({ modules: WITHOUT_META });
+
+      expect(
+        wrapper.find('[data-now="FAILED_POSTS"] a').attributes('href')
+      ).toBe(inAccount('google-business/posts?view=failed'));
+      expect(wrapper.find('[data-upcoming-item]').attributes('href')).toBe(
+        inAccount('google-business/posts/34/edit')
+      );
+      expect(
+        wrapper
+          .findAll('[data-upcoming-links] a')
+          .map(link => [link.text(), link.attributes('href')])
+      ).toEqual([
+        [
+          'See the scheduled posts (1)',
+          inAccount('google-business/posts?view=scheduled'),
+        ],
+      ]);
+      expect(linkOf('made')).toBe(inAccount('google-business/posts'));
+      expect(steps()).toEqual([]);
+    });
+
+    it('start in the page of Google for an account that never posted', async () => {
+      answerWith(
+        nothing({
+          publications: UNUSED_PUBLICATIONS,
+          reviews: reviewsOf(),
+          connections: [GOOGLE_PROFILE],
+        })
+      );
+      await open({ modules: WITHOUT_META });
+
+      // Stories, automations and the library are of Instagram and Facebook.
+      expect(steps()).toEqual([
+        ['FIRST_POST', inAccount('google-business/posts/new')],
+      ]);
+    });
+
+    it('stay closed to who does not post to Google', async () => {
+      // Only administrators post there: for anyone else the server never
+      // sends such a post, and the page would give no way in.
+      answerWith(
+        nothing({
+          publications: publicationsOf({ next: [GOOGLE_POST] }),
+          connections: [GOOGLE_PROFILE],
+        })
+      );
+      await open({ person: PUBLISHER, modules: WITHOUT_META });
+
+      expect(wrapper.find('[data-upcoming-item]').element.tagName).toBe('DIV');
+      expect(wrapper.find('[data-now="FAILED_POSTS"] a').exists()).toBe(false);
+      expect(blockOf('made').find('[data-overview-link]').exists()).toBe(false);
     });
   });
 

@@ -154,10 +154,21 @@ RSpec.describe 'Social overview API', type: :request do
 
     it 'gets only the numbers of the inboxes they are a member of' do
       create(:inbox_member, inbox: instagram, user: agent)
+      # On the page, which is not theirs: a comment the AI left to the team and a reply of the AI that waits for an OK.
+      post = create(:instagram_post, inbox: page)
+      create(:instagram_comment, instagram_post: post, ai_note: 'price', ai_tried_at: 1.hour.ago)
+      create(:instagram_comment_automation, inbox: page).runs.create!(
+        account: account, instagram_comment: create(:instagram_comment, instagram_post: post), person_external_id: 'person-1',
+        needs_approval: true, ai_reply: 'Temos sim!'
+      )
+
+      call
+      expect(body['comments']).to include('awaiting' => 4, 'for_team' => 1, 'to_approve' => 1)
 
       call(user: agent)
 
-      expect(body['comments']).to include('awaiting' => 1, 'received' => { 'value' => 1, 'previous' => 0 }, 'by_network' => { 'instagram' => 1 },
+      expect(body['comments']).to include('awaiting' => 1, 'for_team' => 0, 'to_approve' => 0, 'received' => { 'value' => 1, 'previous' => 0 },
+                                          'by_network' => { 'instagram' => 1 },
                                           'inboxes' => [{ 'id' => instagram.id, 'awaiting' => 1, 'for_team' => 0, 'to_approve' => 0 }])
       expect(body['posts']).to include('published' => { 'value' => 1, 'previous' => 0 }, 'likes' => { 'value' => 3, 'previous' => 0 })
       expect(body['posts']['top'].pluck('inbox_id')).to eq([instagram.id])
@@ -196,11 +207,20 @@ RSpec.describe 'Social overview API', type: :request do
       role(agent, 'conversation_manage', 'social_manage')
       create(:social_publication, account: account, status: 'failed', inboxes: [page])
       create(:social_publication, account: account, status: 'draft', inboxes: [instagram, page])
+      # What went out yesterday: one post for their inbox, one for the page and one for the two.
+      [[instagram], [page], [instagram, page]].each do |inboxes|
+        create(:social_publication, account: account, status: 'published', inboxes: inboxes)
+          .targets.each { |target| target.update!(status: 'published', published_at: 1.day.ago) }
+      end
+
+      call
+      expect(body['publications']['made']['posts']).to eq('value' => 3, 'previous' => 0)
 
       call(user: agent)
 
       expect(body['publications']['waiting']['posts']).to eq('scheduled' => 1, 'drafts' => 0, 'failed' => 0)
       expect(body['publications']['next'].pluck('networks')).to eq([%w[instagram]])
+      expect(body['publications']['made']).to eq('posts' => { 'value' => 1, 'previous' => 0 }, 'stories' => { 'value' => 0, 'previous' => 0 })
     end
 
     it 'who answers and manages gets both, still without the automations and the ads' do

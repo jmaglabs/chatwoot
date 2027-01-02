@@ -43,11 +43,14 @@ class Social::Overview::Publications
     found.map { |publication| SocialPresenter.use(publication).merge(caption: publication.caption.to_s.truncate(CAPTION)) }
   end
 
-  # Read from the networks of the person (Scope#own_targets), so that only the posts of the period are looked at.
+  # Each one on the day its first network went out, as in the pages: the other network may go out days later, after a
+  # new try. Found from the networks of the person (Scope#own_targets), so that only the ones of the period are read.
   def made
-    sent = publications.joins(:targets).merge(@scope.own_targets)
-    @span.compare(sent, 'social_publication_targets.published_at', KINDS.transform_values do |kind|
-      ['COUNT(DISTINCT social_publication_targets.publication_id)', SocialPublication.sanitize_sql(['social_publications.kind = ?', kind])]
+    recent = @scope.own_targets.where(published_at: @span.both).select(:publication_id)
+    sent = publications.where(id: recent).joins(:targets).group(:id, :kind)
+                       .select(:kind, 'MIN(social_publication_targets.published_at) AS first_at')
+    @span.compare(SocialPublication.from(sent, :sent), 'sent.first_at', KINDS.transform_values do |kind|
+      ['COUNT(*)', SocialPublication.sanitize_sql(['sent.kind = ?', kind])]
     end)
   end
 

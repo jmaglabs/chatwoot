@@ -8,6 +8,7 @@ import { useI18n } from 'vue-i18n';
 import { useRouteAccess } from 'dashboard/composables/useRouteAccess';
 import { formatCount } from '../../crm/ads/helpers';
 import { NETWORK_ICONS } from '../networks';
+import { usePostWays } from './usePostWays';
 
 const props = defineProps({
   items: { type: Array, required: true },
@@ -19,6 +20,7 @@ const emit = defineEmits(['showConnections']);
 
 const { t, locale } = useI18n();
 const { wayTo } = useRouteAccess();
+const { postsOf } = usePostWays();
 
 const ICONS = {
   FAILED_POSTS: 'i-lucide-circle-alert',
@@ -46,7 +48,7 @@ const reviewsOf = query => wayTo('google_business_reviews', query);
 
 // The comments open on the profile with the most of them.
 const wayOf = item => {
-  if (item.page === 'posts') return wayTo('social_posts', { view: 'failed' });
+  if (item.page === 'posts') return postsOf('failed');
   if (item.page === 'stories')
     return wayTo('social_stories', { view: 'failed' });
   if (item.page === 'comments')
