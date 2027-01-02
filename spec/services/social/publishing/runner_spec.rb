@@ -296,12 +296,12 @@ RSpec.describe Social::Publishing::Runner do
 
     context 'with a link' do
       let(:media) { [] }
-      let(:publication) { create(:social_publication, account: account, caption: nil, link: 'https://uucab.com.br', inboxes: [inbox]) }
+      let(:publication) { create(:social_publication, account: account, caption: nil, link: 'https://example.com', inboxes: [inbox]) }
 
       it 'sends only the link' do
         stub_graph(:post, 'page-1/feed', { id: 'page-1_9' })
         expect(run).to be_published
-        expect(a_request(:post, /feed$/).with(body: { link: 'https://uucab.com.br' }.to_json)).to have_been_made
+        expect(a_request(:post, /feed$/).with(body: { link: 'https://example.com' }.to_json)).to have_been_made
       end
     end
   end

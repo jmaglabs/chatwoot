@@ -181,7 +181,7 @@ class Crm::AiTeam::Agents::Curator
     inboxes.select { |inbox| named?(question, inbox.name) }.max_by { |inbox| inbox.name.length }
   end
 
-  # "caixa Vendas" for the inbox "UUCAB - Vendas": the longest run of words after
+  # "caixa Vendas" for the inbox "Acme - Vendas": the longest run of words after
   # "caixa" that is part of the name of exactly one inbox.
   def part_named(question, inboxes)
     words = plain(question.to_s[INBOX_AFTER, 1]).split.first(4)

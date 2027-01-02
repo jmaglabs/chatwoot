@@ -96,7 +96,7 @@ RSpec.describe Social::SavePublication do
       unknown = create(:social_media_file, account: account, kind: 'video', duration_ms: nil)
 
       expect(refusal(caption: 'Oi', inbox_ids: both)).to eq(text(:instagram_file))
-      expect(refusal(link: 'https://uucab.com.br', inbox_ids: both)).to eq("#{text(:instagram_file)} #{text(:instagram_link)}")
+      expect(refusal(link: 'https://example.com', inbox_ids: both)).to eq("#{text(:instagram_file)} #{text(:instagram_link)}")
       expect(refusal(file_ids: [short.id], inbox_ids: both)).to eq(text(:instagram_video))
       expect(refusal(file_ids: [unknown.id], inbox_ids: both)).to be_nil
     end
@@ -119,11 +119,11 @@ RSpec.describe Social::SavePublication do
     end
 
     it 'takes a complete link, in a post without files' do
-      ['uucab.com.br', 'ftp://uucab.com.br', 'https://', 'https://a b'].each do |link|
+      ['example.com', 'ftp://example.com', 'https://', 'https://a b'].each do |link|
         expect(refusal(link: link, inbox_ids: [facebook.id])).to eq(text(:link_invalid))
       end
-      expect(refusal(link: 'https://uucab.com.br', file_ids: [photo.id], inbox_ids: [facebook.id])).to eq(text(:link_with_files))
-      expect(refusal(link: 'https://uucab.com.br', inbox_ids: [facebook.id])).to be_nil
+      expect(refusal(link: 'https://example.com', file_ids: [photo.id], inbox_ids: [facebook.id])).to eq(text(:link_with_files))
+      expect(refusal(link: 'https://example.com', inbox_ids: [facebook.id])).to be_nil
     end
 
     it 'takes up to ten files' do

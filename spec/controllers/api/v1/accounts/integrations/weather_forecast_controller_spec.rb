@@ -88,13 +88,13 @@ RSpec.describe 'Weather forecast integration API', type: :request do
 
     it 'searches cities on the server' do
       stub_request(:get, %r{\Ahttps://nominatim\.openstreetmap\.org/search\?})
-        .to_return(status: 200, body: [{ 'lat' => '-22.6554', 'lon' => '-43.0411', 'name' => 'Magé',
-                                         'address' => { 'town' => 'Magé', 'state' => 'Rio de Janeiro', 'country_code' => 'br' } }].to_json)
+        .to_return(status: 200, body: [{ 'lat' => '-22.5050', 'lon' => '-43.1786', 'name' => 'Petrópolis',
+                                         'address' => { 'town' => 'Petrópolis', 'state' => 'Rio de Janeiro', 'country_code' => 'br' } }].to_json)
 
-      get "#{path}/cities", params: { q: 'Magé' }, headers: admin.create_new_auth_token
+      get "#{path}/cities", params: { q: 'Petrópolis' }, headers: admin.create_new_auth_token
 
       expect(response).to have_http_status(:ok)
-      expect(response.parsed_body['payload'].first).to include('name' => 'Magé', 'timezone' => 'America/Sao_Paulo')
+      expect(response.parsed_body['payload'].first).to include('name' => 'Petrópolis', 'timezone' => 'America/Sao_Paulo')
     end
 
     it 'answers friendly errors from the city search' do

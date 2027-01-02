@@ -685,27 +685,27 @@ RSpec.describe ConversationReplyMailer do
 
       context 'when the inbox has no business name' do
         before do
-          account.update!(name: 'JMAG Labs', locale: 'pt_BR')
+          account.update!(name: 'Acme Corp', locale: 'pt_BR')
           conversation.inbox.update!(name: 'Imap', business_name: nil)
-          agent.update!(name: 'João Magalhães', display_name: nil)
+          agent.update!(name: 'Júlia Simões', display_name: nil)
           message.update!(sender: agent)
         end
 
         it 'uses the account name in the friendly From' do
           mail = described_class.email_reply(message)
-          expect(mail[:from].display_names).to eq(['João Magalhães de JMAG Labs'])
+          expect(mail[:from].display_names).to eq(['Júlia Simões de Acme Corp'])
         end
 
         it 'uses only the account name in the professional From' do
           conversation.inbox.update!(sender_name_type: :professional)
           mail = described_class.email_reply(message)
-          expect(mail['from'].value).to eq "JMAG Labs <#{smtp_channel.email}>"
+          expect(mail['from'].value).to eq "Acme Corp <#{smtp_channel.email}>"
         end
 
         it 'keeps the inbox business name first when it is set' do
-          conversation.inbox.update!(business_name: 'Suporte UUCAB')
+          conversation.inbox.update!(business_name: 'Suporte Acme')
           mail = described_class.email_reply(message)
-          expect(mail[:from].display_names).to eq(['João Magalhães de Suporte UUCAB'])
+          expect(mail[:from].display_names).to eq(['Júlia Simões de Suporte Acme'])
         end
       end
 

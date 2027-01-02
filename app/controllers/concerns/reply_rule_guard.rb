@@ -2,7 +2,7 @@
 # sends something to the customer in the name of a person: messages, Flows,
 # payment requests, contact info requests, location and contact cards. Only
 # the people who answer the conversation do it. The access token of an
-# administrator (integrations such as n8n) is not held to it, and neither are
+# administrator (external automations) is not held to it, and neither are
 # agent bots (no Current.user).
 module ReplyRuleGuard
   extend ActiveSupport::Concern
