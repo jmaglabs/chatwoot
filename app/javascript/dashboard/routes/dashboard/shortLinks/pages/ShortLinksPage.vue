@@ -60,6 +60,10 @@ const tabs = computed(() => [
   { value: 'on', label: t('SHORT_LINKS.LIST.TABS.ON') },
   { value: 'off', label: t('SHORT_LINKS.LIST.TABS.OFF') },
   { value: 'expired', label: t('SHORT_LINKS.LIST.TABS.EXPIRED') },
+  {
+    value: 'limit_reached',
+    label: t('SHORT_LINKS.LIST.TABS.LIMIT_REACHED'),
+  },
 ]);
 const sorts = computed(() => [
   { value: RECENT, label: t('SHORT_LINKS.LIST.SORT.RECENT') },
@@ -249,9 +253,11 @@ watch(
           })
         }}
       </p>
+      <!-- On two lines on phones: in one line that scrolls, the last filter
+        would be out of sight with nothing to tell it is there. -->
       <ListingTabs
         v-model="state"
-        class="max-w-full"
+        class="flex-wrap max-w-full"
         :tabs="tabs"
         :label="t('SHORT_LINKS.LIST.FILTER')"
       />

@@ -298,6 +298,7 @@ describe('ShortLinksPage', () => {
         'Ativos',
         'Desativados',
         'Expirados',
+        'Limite atingido',
       ]);
       expect(pressed(wrapper)).toEqual(['Todos']);
 
@@ -317,6 +318,20 @@ describe('ShortLinksPage', () => {
 
       expect(asked()).toHaveLength(3);
       expect(asked().at(-1)).toEqual({ sort: 'recent', page: 1 });
+    });
+
+    it('filters the links that reached their limit of clicks', async () => {
+      const { wrapper } = await show();
+
+      await tab(wrapper, 'Limite atingido').trigger('click');
+      await flushPromises();
+
+      expect(asked().at(-1)).toEqual({
+        state: 'limit_reached',
+        sort: 'recent',
+        page: 1,
+      });
+      expect(pressed(wrapper)).toEqual(['Limite atingido']);
     });
 
     it('searches a moment after the typing stops', async () => {
@@ -1047,6 +1062,7 @@ describe('ShortLinksPage', () => {
       'Active',
       'Turned off',
       'Expired',
+      'Limit reached',
     ]);
     expect(search(wrapper).attributes('placeholder')).toBe(
       'Search by name, ending or destination'

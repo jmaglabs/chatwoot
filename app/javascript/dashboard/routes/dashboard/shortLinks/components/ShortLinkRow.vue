@@ -24,6 +24,7 @@ const STATE_STYLES = {
   on: 'bg-n-teal-3 text-n-teal-11',
   off: 'bg-n-slate-3 text-n-slate-11',
   expired: 'bg-n-amber-3 text-n-amber-11',
+  limit_reached: 'bg-n-amber-3 text-n-amber-11',
 };
 
 const { t, locale } = useI18n();
@@ -38,15 +39,21 @@ const stateLabel = computed(
       on: t('SHORT_LINKS.STATES.ON'),
       off: t('SHORT_LINKS.STATES.OFF'),
       expired: t('SHORT_LINKS.STATES.EXPIRED'),
+      limit_reached: t('SHORT_LINKS.STATES.LIMIT_REACHED'),
     })[props.link.state]
 );
-const clicks = computed(() =>
-  t(
-    'SHORT_LINKS.CLICKS',
-    { count: formatFullNumber(props.link.clicks_count) },
-    props.link.clicks_count
-  )
-);
+// With a limit of clicks, how far the link is from it.
+const clicks = computed(() => {
+  const { clicks_count: count, max_clicks: max } = props.link;
+  if (!max) {
+    return t('SHORT_LINKS.CLICKS', { count: formatFullNumber(count) }, count);
+  }
+  return t(
+    'SHORT_LINKS.CLICKS_OF',
+    { count: formatFullNumber(count), max: formatFullNumber(max) },
+    max
+  );
+});
 const expiry = computed(() => {
   if (!props.link.expires_at) return '';
   const date = formatReportDate(
@@ -160,7 +167,12 @@ const choose = key => {
       >
         <RouterLink
           :to="reportRoute"
-          class="font-medium text-n-slate-12 hover:underline"
+          class="font-medium hover:underline"
+          :class="
+            link.state === 'limit_reached'
+              ? 'text-n-amber-11'
+              : 'text-n-slate-12'
+          "
           data-testid="short-link-clicks"
         >
           {{ clicks }}

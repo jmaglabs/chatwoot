@@ -4,6 +4,8 @@
 # changes. It stays taken after the link is deleted (ShortLinkRetiredSlug): what was printed or sent
 # does not open the page of someone else later.
 class ShortLink < ApplicationRecord
+  include ShortLinkValidity
+
   logs_activity name: :label, ignore: %i[clicks_count last_clicked_at]
 
   MAX_PER_ACCOUNT = 5_000
@@ -21,7 +23,6 @@ class ShortLink < ApplicationRecord
   # Click ids that the ad platforms add to the address of the link: they go on to the destination.
   CLICK_IDS = %w[fbclid gclid gbraid wbraid msclkid ttclid twclid li_fat_id].freeze
   CLICK_ID = /\A[\w.~-]{1,512}\z/
-  STATES = %w[on off expired].freeze
 
   belongs_to :account
   belongs_to :created_by, class_name: 'User', optional: true
@@ -37,6 +38,8 @@ class ShortLink < ApplicationRecord
   validate :slug_kept, on: :update
   validate :expiry_read
   validate :expiry_ahead, if: -> { expires_at.present? && expires_at_changed? }
+  validate :click_limit_read
+  validate :click_limit_ahead, if: -> { max_clicks.present? && max_clicks_changed? }
   validate :account_limit, on: :create
 
   after_create :take_slug_back
@@ -45,14 +48,6 @@ class ShortLink < ApplicationRecord
 
   scope :recent_first, -> { order(created_at: :desc, id: :desc) }
   scope :most_clicked_first, -> { order(clicks_count: :desc, id: :desc) }
-  scope :in_state, lambda { |state, now = Time.current|
-    case state.to_s
-    when 'on' then where(active: true).where('expires_at IS NULL OR expires_at > ?', now)
-    when 'off' then where(active: false)
-    when 'expired' then where(active: true).where(expires_at: ..now)
-    else all
-    end
-  }
   scope :matching, lambda { |text|
     like = "%#{sanitize_sql_like(text.to_s.delete("\0").strip)}%"
     where('slug ILIKE :like OR title ILIKE :like OR destination_url ILIKE :like', like: like)
@@ -93,30 +88,12 @@ class ShortLink < ApplicationRecord
     title.presence || slug
   end
 
-  # The validity as the API receives it: a date in ISO 8601, or nothing. Never a guess.
-  def expires_at=(value)
-    @expiry_unread = false
-    super(read_expiry(value))
-  rescue ArgumentError
-    @expiry_unread = true
-    super(nil)
-  end
-
   def short_url
     ShortLinks.url_for(slug)
   end
 
-  def expired?(now = Time.current)
-    expires_at.present? && expires_at <= now
-  end
-
-  def state
-    return 'off' unless active
-
-    expired? ? 'expired' : 'on'
-  end
-
-  # Opens for who has the address: on, not expired, and the account still in use.
+  # Opens for who has the address: on, within its validity (ShortLinkValidity), and the account
+  # still in use.
   def open?
     state == 'on' && account.active? && !to_own_address?
   end
@@ -142,17 +119,6 @@ class ShortLink < ApplicationRecord
 
   def error(key, **)
     self.class.error_text(key, **)
-  end
-
-  # A time as it is, nothing for an empty text, and only ISO 8601 for any other text.
-  def read_expiry(value)
-    return value if value.nil? || value.acts_like?(:time)
-    return nil if value.is_a?(String) && value.strip.empty?
-
-    time = Time.zone.iso8601(value.is_a?(String) ? value.strip : nil)
-    raise ArgumentError, 'year out of range' unless time.year.between?(1, 9_999)
-
-    time
   end
 
   # A link never opens the address of the links itself, which can change after the link was saved.
@@ -204,14 +170,6 @@ class ShortLink < ApplicationRecord
 
   def slug_kept
     errors.add(:slug, error(:slug_fixed)) if slug_changed?
-  end
-
-  def expiry_read
-    errors.add(:expires_at, error(:expires_invalid)) if @expiry_unread
-  end
-
-  def expiry_ahead
-    errors.add(:expires_at, error(:expires_past)) unless expires_at.future?
   end
 
   def account_limit

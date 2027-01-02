@@ -121,21 +121,22 @@ RSpec.describe 'Short links API', type: :request do
         expect(payload).to eq(
           'id' => created.id, 'slug' => created.slug, 'short_url' => "https://go.example.com/#{created.slug}",
           'destination_url' => 'https://shop.example.com/offer', 'target_url' => 'https://shop.example.com/offer', 'title' => nil,
-          'active' => true, 'state' => 'on', 'clicks_count' => 0, 'utm_source' => nil, 'utm_medium' => nil, 'utm_campaign' => nil,
-          'utm_term' => nil, 'utm_content' => nil, 'expires_at' => nil, 'last_clicked_at' => nil, 'created_at' => Time.current.to_i,
-          'updated_at' => Time.current.to_i, 'created_by' => { 'id' => admin.id, 'name' => 'Ana Admin' }
+          'active' => true, 'state' => 'on', 'clicks_count' => 0, 'max_clicks' => nil, 'utm_source' => nil, 'utm_medium' => nil,
+          'utm_campaign' => nil, 'utm_term' => nil, 'utm_content' => nil, 'expires_at' => nil, 'last_clicked_at' => nil,
+          'created_at' => Time.current.to_i, 'updated_at' => Time.current.to_i, 'created_by' => { 'id' => admin.id, 'name' => 'Ana Admin' }
         )
       end
     end
 
-    it 'makes a link with a chosen ending, a name, a validity and a campaign' do
+    it 'makes a link with a chosen ending, a name, a validity, a limit of clicks and a campaign' do
       api(:post, '', destination_url: 'https://shop.example.com/offer?ref=1', slug: 'Promo-2031', title: '  Summer   sale ',
-                     expires_at: '2031-05-20T18:30:00-03:00', utm_source: 'Instagram', utm_medium: 'Redes Sociais', utm_campaign: 'Promoção de Verão')
+                     expires_at: '2031-05-20T18:30:00-03:00', max_clicks: 500, utm_source: 'Instagram', utm_medium: 'Redes Sociais',
+                     utm_campaign: 'Promoção de Verão')
 
       expect(response).to have_http_status(:created)
       expect(payload).to include(
         'slug' => 'promo-2031', 'short_url' => 'https://go.example.com/promo-2031', 'title' => 'Summer sale',
-        'expires_at' => Time.utc(2031, 5, 20, 21, 30).to_i, 'utm_source' => 'instagram', 'utm_medium' => 'redes-sociais',
+        'expires_at' => Time.utc(2031, 5, 20, 21, 30).to_i, 'max_clicks' => 500, 'utm_source' => 'instagram', 'utm_medium' => 'redes-sociais',
         'utm_campaign' => 'promocao-de-verao', 'state' => 'on',
         'target_url' => 'https://shop.example.com/offer?ref=1&utm_source=instagram&utm_medium=redes-sociais&utm_campaign=promocao-de-verao'
       )
@@ -166,6 +167,41 @@ RSpec.describe 'Short links API', type: :request do
         expect(response.parsed_body).to eq('message' => message, 'attributes' => attributes), params.to_s
       end
       expect(ShortLink.count).to eq(1)
+    end
+
+    it 'takes the limit of clicks as a whole number, in a number or in a text, and nothing in its place as no limit' do
+      { 1 => 1, '250' => 250, ' 40 ' => 40, 1_000_000_000 => 1_000_000_000, 7.0 => 7, '' => nil, nil => nil }.each do |sent, kept|
+        expect(api(:post, '', destination_url: 'https://shop.example.com', max_clicks: sent)).to have_http_status(:created), sent.inspect
+        expect(payload).to include('max_clicks' => kept, 'state' => 'on'), sent.inspect
+      end
+    end
+
+    # Whatever comes in the place of a validity: a link is never left without the end that was asked for.
+    it 'refuses a limit of clicks it cannot read, also when it is a list or an object' do
+      limits = [0, -3, '1.5', 2.5, 'ten', '1e3', '1,000', true, false, 1_000_000_001, 10**30, [5], ['5'], [], { a: 5 }, [[5]]]
+
+      limits.each do |limit|
+        expect(api(:post, '', destination_url: 'https://shop.example.com', max_clicks: limit)).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body).to eq('message' => text(:max_clicks_invalid), 'attributes' => %w[max_clicks]), limit.inspect
+        expect(api(:patch, "/#{link.id}", max_clicks: limit, title: 'Renamed')).to have_http_status(:unprocessable_content), limit.inspect
+      end
+      expect(ShortLink.pluck(:slug)).to eq(['promo'])
+      expect(link.reload).to have_attributes(max_clicks: nil, title: 'Summer sale')
+    end
+
+    it 'refuses a date it cannot read, also when it is a number, a list or an object' do
+      dates = ['tomorrow', 1_893_456_000, true, ['2031-05-20T18:30:00Z'], [], { a: 1 }, { year: 2031 }]
+
+      dates.each do |date|
+        expect(api(:post, '', destination_url: 'https://shop.example.com', expires_at: date)).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body).to eq('message' => text(:expires_invalid), 'attributes' => %w[expires_at]), date.inspect
+        expect(api(:patch, "/#{link.id}", expires_at: date, title: 'Renamed')).to have_http_status(:unprocessable_content), date.inspect
+      end
+      expect(api(:post, '', destination_url: 'nothing', expires_at: [1], max_clicks: [1]).parsed_body)
+        .to eq('message' => "#{text(:destination_invalid)} #{text(:expires_invalid)} #{text(:max_clicks_invalid)}",
+               'attributes' => %w[destination_url expires_at max_clicks])
+      expect(ShortLink.pluck(:slug)).to eq(['promo'])
+      expect(link.reload).to have_attributes(expires_at: nil, title: 'Summer sale')
     end
 
     it 'keeps the destination as it was typed, and takes out of the name what is not text' do
@@ -203,16 +239,46 @@ RSpec.describe 'Short links API', type: :request do
   end
 
   describe 'changing' do
-    it 'changes the destination, the name, the validity and the campaign, and turns the link off and on' do
+    it 'changes the destination, the name, the validity, the limit of clicks and the campaign, and turns the link off and on' do
       api(:patch, "/#{link.id}", destination_url: 'shop.example.com/new', title: 'Winter sale', expires_at: '2031-05-20T21:30:00.000Z',
-                                 utm_campaign: 'Winter', active: false)
+                                 max_clicks: 250, utm_campaign: 'Winter', active: false)
 
       expect(response).to have_http_status(:ok)
       expect(payload).to include('id' => link.id, 'slug' => 'promo', 'destination_url' => 'https://shop.example.com/new', 'title' => 'Winter sale',
-                                 'expires_at' => Time.utc(2031, 5, 20, 21, 30).to_i, 'utm_campaign' => 'winter', 'active' => false, 'state' => 'off')
+                                 'expires_at' => Time.utc(2031, 5, 20, 21, 30).to_i, 'max_clicks' => 250, 'utm_campaign' => 'winter',
+                                 'active' => false, 'state' => 'off')
 
-      api(:patch, "/#{link.id}", active: true, expires_at: nil, title: '', utm_campaign: '')
-      expect(payload).to include('active' => true, 'state' => 'on', 'expires_at' => nil, 'title' => nil, 'utm_campaign' => nil)
+      api(:patch, "/#{link.id}", active: true, expires_at: nil, max_clicks: nil, title: '', utm_campaign: '')
+      expect(payload).to include('active' => true, 'state' => 'on', 'expires_at' => nil, 'max_clicks' => nil, 'title' => nil, 'utm_campaign' => nil)
+    end
+
+    it 'takes a new limit of clicks only above the clicks the link already has' do
+      clicked = create(:short_link, account: account, clicks_count: 10)
+
+      [10, 9, 1].each do |limit|
+        expect(api(:patch, "/#{clicked.id}", max_clicks: limit, title: 'Renamed')).to have_http_status(:unprocessable_content), limit.to_s
+        expect(response.parsed_body).to eq('message' => text(:max_clicks_reached), 'attributes' => %w[max_clicks])
+      end
+      expect(clicked.reload).to have_attributes(max_clicks: nil, title: nil)
+
+      expect(api(:patch, "/#{clicked.id}", max_clicks: 11)).to have_http_status(:ok)
+      expect(payload).to include('max_clicks' => 11, 'clicks_count' => 10, 'state' => 'on')
+    end
+
+    it 'shows a link that reached its limit, lets it be changed, and opens it again with a higher limit or without one' do
+      reached = create(:short_link, account: account, max_clicks: 2)
+      2.times { ShortLink.take_click(reached.id) }
+
+      expect(api(:get, "/#{reached.id}").parsed_body['payload']).to include('state' => 'limit_reached', 'active' => true, 'clicks_count' => 2)
+      expect(api(:patch, "/#{reached.id}", title: 'Renamed', max_clicks: 2).parsed_body['payload'])
+        .to include('title' => 'Renamed', 'max_clicks' => 2, 'state' => 'limit_reached')
+      expect(api(:patch, "/#{reached.id}", active: false).parsed_body['payload']).to include('state' => 'off')
+      expect(api(:patch, "/#{reached.id}", active: true).parsed_body['payload']).to include('state' => 'limit_reached')
+
+      expect(api(:patch, "/#{reached.id}", max_clicks: 3).parsed_body['payload']).to include('max_clicks' => 3, 'state' => 'on')
+      ShortLink.take_click(reached.id)
+      expect(api(:get, "/#{reached.id}").parsed_body['payload']).to include('state' => 'limit_reached', 'clicks_count' => 3)
+      expect(api(:patch, "/#{reached.id}", max_clicks: '').parsed_body['payload']).to include('max_clicks' => nil, 'state' => 'on')
     end
 
     it 'never changes the ending' do
@@ -223,11 +289,12 @@ RSpec.describe 'Short links API', type: :request do
     end
 
     it 'keeps what the request does not bring' do
-      link.update!(utm_source: 'newsletter', expires_at: 2.days.from_now)
+      link.update!(utm_source: 'newsletter', expires_at: 2.days.from_now, max_clicks: 40)
 
       api(:patch, "/#{link.id}", title: 'Renamed')
 
-      expect(link.reload).to have_attributes(title: 'Renamed', utm_source: 'newsletter', destination_url: 'https://shop.example.com/offer')
+      expect(link.reload).to have_attributes(title: 'Renamed', utm_source: 'newsletter', destination_url: 'https://shop.example.com/offer',
+                                             max_clicks: 40)
       expect(link.expires_at).to be_present
     end
 
@@ -294,18 +361,23 @@ RSpec.describe 'Short links API', type: :request do
       off = create(:short_link, account: account, active: false, destination_url: 'https://shop.example.com/winter', clicks_count: 9,
                                 created_at: 2.hours.ago)
       expired = create(:short_link, account: account, slug: 'old-one', utm_campaign: 'summer', expires_at: 1.minute.from_now, created_at: 1.hour.ago)
+      reached = create(:short_link, account: account, max_clicks: 1, created_at: 4.hours.ago)
+      ShortLink.take_click(reached.id)
 
       travel_to(5.minutes.from_now) do
-        { { state: 'on' } => [on], { state: 'off' } => [off], { state: 'expired' } => [expired], { state: 'other' } => [expired, off, on],
-          { campaign: 'summer' } => [expired, on], { campaign: 'summer', state: 'on' } => [on], { q: 'WINTER' } => [off], { q: 'old-' } => [expired],
-          { q: 'summer sale' } => [on], { q: 'nothing like it' } => [], { sort: 'clicks' } => [off, on, expired],
-          { sort: 'unknown' } => [expired, off, on] }.each do |params, found|
+        { { state: 'on' } => [on], { state: 'off' } => [off], { state: 'expired' } => [expired], { state: 'limit_reached' } => [reached],
+          { state: 'other' } => [expired, off, on, reached], { campaign: 'summer' } => [expired, on], { campaign: 'summer', state: 'on' } => [on],
+          { campaign: 'summer', state: 'limit_reached' } => [], { q: 'WINTER' } => [off], { q: 'old-' } => [expired], { q: 'summer sale' } => [on],
+          { q: 'nothing like it' } => [], { sort: 'clicks' } => [off, on, reached, expired],
+          { sort: 'unknown' } => [expired, off, on, reached] }.each do |params, found|
           api(:get, '', **params)
 
           expect(payload.pluck('id')).to eq(found.map(&:id)), params.to_s
-          expect(meta).to include('count' => found.size, 'total' => 3), params.to_s
+          expect(meta).to include('count' => found.size, 'total' => 4), params.to_s
         end
         expect(api(:get, '', state: 'expired').parsed_body['payload'].first).to include('state' => 'expired', 'active' => true)
+        expect(api(:get, '', state: 'limit_reached').parsed_body['payload'].first)
+          .to include('state' => 'limit_reached', 'active' => true, 'clicks_count' => 1, 'max_clicks' => 1)
       end
     end
 

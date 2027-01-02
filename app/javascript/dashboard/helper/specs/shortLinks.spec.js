@@ -1,8 +1,11 @@
 import {
+  MAX_CLICKS,
   fromLocalInput,
   isEndingValid,
   linkLabel,
+  onlyDigits,
   plainAddress,
+  readClickLimit,
   tidyEnding,
   tidyTag,
   toLocalInput,
@@ -77,6 +80,54 @@ describe('short links helper', () => {
       expect(Date.parse(fromLocalInput(toLocalInput(seconds))) / 1000).toBe(
         seconds
       );
+    });
+  });
+
+  describe('the limit of clicks', () => {
+    it('keeps only the digits of what is typed or pasted', () => {
+      expect(onlyDigits('250')).toBe('250');
+      expect(onlyDigits(' 1.000 ')).toBe('1000');
+      expect(onlyDigits('1,000,000')).toBe('1000000');
+      expect(onlyDigits('12a3')).toBe('123');
+      expect(onlyDigits('-5')).toBe('5');
+      expect(onlyDigits('١٢٣')).toBe('');
+      expect(onlyDigits('')).toBe('');
+      expect(onlyDigits(null)).toBe('');
+      expect(onlyDigits(40)).toBe('40');
+    });
+
+    it('reads a whole number from 1 to the largest one', () => {
+      expect(readClickLimit('1')).toBe(1);
+      expect(readClickLimit(' 250 ')).toBe(250);
+      expect(readClickLimit('007')).toBe(7);
+      expect(readClickLimit(40)).toBe(40);
+      expect(readClickLimit(String(MAX_CLICKS))).toBe(1000000000);
+    });
+
+    it('reads a field left blank as no limit', () => {
+      expect(readClickLimit('')).toBeNull();
+      expect(readClickLimit('   ')).toBeNull();
+      expect(readClickLimit(null)).toBeNull();
+      expect(readClickLimit(undefined)).toBeNull();
+    });
+
+    it.each([
+      '0',
+      '000',
+      '-1',
+      '1.5',
+      '1,000',
+      '1e3',
+      'dez',
+      '١٢٣',
+      '1 000',
+      '1000000001',
+      '9999999999',
+      '10000000000',
+      1.5,
+      Infinity,
+    ])('does not guess a limit out of %j', text => {
+      expect(readClickLimit(text)).toBeNaN();
     });
   });
 

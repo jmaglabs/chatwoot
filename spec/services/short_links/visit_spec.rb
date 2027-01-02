@@ -43,6 +43,28 @@ RSpec.describe ShortLinks::Visit do
     end
   end
 
+  it 'does not count a browser name too long to be read, which is nothing to warn about' do
+    allow(Rails.logger).to receive(:warn)
+    limit = Browser.user_agent_size_limit
+    too_long = computer.ljust(limit, ' x')
+
+    expect(visit(agent: computer.ljust(limit - 1, ' x')).counts?).to be(true)
+    expect(visit(agent: too_long).counts?).to be(false)
+    expect(visit(agent: "#{computer} #{'x' * 3_000}").counts?).to be(false)
+    # The size is the one in bytes: this one has fewer characters than the limit.
+    expect(visit(agent: "#{computer} #{'é' * 1_000}").counts?).to be(false)
+    expect(visit(agent: too_long).device).to eq('other')
+    expect(Rails.logger).not_to have_received(:warn)
+  end
+
+  it 'does not count what it fails to read, instead of failing with it' do
+    allow(Rails.logger).to receive(:warn)
+    allow(Browser).to receive(:new).and_raise(Browser::Error, 'unread')
+
+    expect(visit.counts?).to be(false)
+    expect(Rails.logger).to have_received(:warn).with('Short link visit not read (Browser::Error)')
+  end
+
   it 'tells the kind of device' do
     expect([phone, android, in_app].map { |agent| visit(agent: agent).device }).to all(eq('mobile'))
     expect(visit(agent: tablet).device).to eq('tablet')

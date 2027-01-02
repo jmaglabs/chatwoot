@@ -205,17 +205,116 @@ RSpec.describe ShortLink do
     end
   end
 
+  describe 'the limit of clicks' do
+    it 'reads a whole number, or nothing' do
+      { 100 => 100, ' 250 ' => 250, '007' => 7, 40.0 => 40, 1 => 1, 1_000_000_000 => 1_000_000_000, '1000000000' => 1_000_000_000,
+        '' => nil, ' ' => nil, nil => nil }.each do |value, read|
+        link = build_link(max_clicks: value)
+
+        expect(link.max_clicks).to eq(read), value.inspect
+        expect(link).to be_valid, value.inspect
+      end
+    end
+
+    it 'refuses what is not a whole number within the limits instead of guessing one' do
+      [0, -1, '0', '-5', '+5', '1.5', 2.5, '1e3', 'ten', '1 000', '1,000', '12abc', '٣', true, false, :ten, 1_000_000_001, '1000000001', 10**30,
+       '9' * 40, 1e30, Float::INFINITY, Float::NAN, [5], { a: 5 }].each do |value|
+        link = build_link(max_clicks: value)
+
+        expect(errors_of(link, :max_clicks)).to eq([text(:max_clicks_invalid)]), value.inspect
+        expect(link.max_clicks).to be_nil
+      end
+    end
+
+    it 'forgets what was refused when the link is read again, the date as well as the limit' do
+      link = create(:short_link, account: account, max_clicks: 10, expires_at: 1.day.from_now)
+
+      expect(link.update(max_clicks: 'ten', expires_at: 'tomorrow')).to be(false)
+      expect(link.update(title: 'Still refused: the link would lose its limit and its date')).to be(false)
+      expect(link.reload.update(title: 'Read again')).to be(true)
+      expect(link.reload).to have_attributes(title: 'Read again', max_clicks: 10, expires_at: be_present)
+    end
+
+    it 'tells its largest value in the text of the refusal, as each language writes it' do
+      expect(described_class::MAX_CLICKS).to eq(1_000_000_000)
+      expect(text(:max_clicks_invalid)).to include('from 1 to 1,000,000,000.')
+      expect(I18n.t('short_links.errors.max_clicks_invalid', locale: :pt_BR)).to include('de 1 a 1.000.000.000.')
+    end
+
+    it 'needs to be above the clicks the link already has when it is set' do
+      link = create(:short_link, account: account, clicks_count: 3)
+
+      [3, 2, 1].each do |limit|
+        expect(link.update(max_clicks: limit)).to be(false), limit.to_s
+        expect(link.errors[:max_clicks]).to eq([text(:max_clicks_reached)]), limit.to_s
+      end
+      expect(link.reload.max_clicks).to be_nil
+      expect(link.update(max_clicks: 4)).to be(true)
+      expect(link.state).to eq('on')
+    end
+
+    it 'can stay behind after it was reached, and opens the link again when it is raised or taken away' do
+      link = create(:short_link, account: account, max_clicks: 3)
+      3.times { described_class.take_click(link.id) }
+      link.reload
+
+      expect(link.update(title: 'Renamed after its last click', max_clicks: '3')).to be(true)
+      expect(link.state).to eq('limit_reached')
+      expect(link.update(max_clicks: 2)).to be(false)
+      expect(link.update(max_clicks: 4)).to be(true)
+      expect(link.state).to eq('on')
+      expect(link.update(max_clicks: nil)).to be(true)
+      expect(link.reload).to have_attributes(max_clicks: nil, clicks_count: 3, state: 'on')
+    end
+
+    it 'counts a click in one command that also checks the limit, so that two openings at once never take the same click' do
+      link = create(:short_link, account: account, max_clicks: 2)
+      noon = Time.utc(2031, 5, 20, 12)
+      one_command = /\AUPDATE "short_links" SET clicks_count = clicks_count \+ 1, .+ AND \(max_clicks IS NULL OR clicks_count < max_clicks\)\z/
+      commands = []
+      listener = ->(*, payload) { commands << payload[:sql] unless payload[:name] == 'SCHEMA' }
+
+      taken = ActiveSupport::Notifications.subscribed(listener, 'sql.active_record') do
+        [noon, noon + 1.minute, noon + 2.minutes].map { |moment| described_class.take_click(link.id, moment) }
+      end
+
+      expect(taken).to eq([true, true, false])
+      expect(link.reload).to have_attributes(clicks_count: 2, last_clicked_at: noon + 1.minute, state: 'limit_reached')
+      expect(commands.size).to eq(3)
+      expect(commands).to all(match(one_command))
+    end
+
+    it 'has no end of clicks without a limit, and takes none of a link that is not there' do
+      link = create(:short_link, account: account)
+
+      expect(Array.new(3) { described_class.take_click(link.id) }).to eq([true, true, true])
+      expect(link.reload.clicks_count).to eq(3)
+      expect(described_class.take_click(0)).to be(false)
+    end
+  end
+
   describe 'the state' do
     let(:link) { create(:short_link, account: account) }
 
-    it 'is on, off or expired' do
+    it 'is on, off, expired or with its limit of clicks reached' do
       expect(link).to have_attributes(state: 'on', open?: true)
+
+      link.update!(max_clicks: 2)
+      link.update_columns(clicks_count: 1) # rubocop:disable Rails/SkipsModelValidations
+      expect(link).to have_attributes(state: 'on', limit_reached?: false, open?: true)
+
+      link.update_columns(clicks_count: 2) # rubocop:disable Rails/SkipsModelValidations
+      expect(link).to have_attributes(state: 'limit_reached', limit_reached?: true, open?: false)
 
       link.update!(expires_at: 1.hour.from_now)
       travel_to(2.hours.from_now) { expect(link).to have_attributes(state: 'expired', expired?: true, open?: false) }
 
       link.update!(active: false)
       expect(link).to have_attributes(state: 'off', open?: false)
+    end
+
+    it 'is one of the states the list filters by' do
+      expect(described_class::STATES).to eq(%w[on off expired limit_reached])
     end
 
     it 'does not open while the account is suspended' do
@@ -247,6 +346,24 @@ RSpec.describe ShortLink do
           expect(described_class.in_state('off')).to contain_exactly(off)
           expect(described_class.in_state('expired')).to contain_exactly(expired)
           expect(described_class.in_state('anything')).to contain_exactly(on, off, expired)
+        end
+      end
+
+      it 'is in one state only: a link turned off or expired is not told by its limit of clicks' do
+        [on, off, expired].each { |link| link.update_columns(max_clicks: 5, clicks_count: 5) } # rubocop:disable Rails/SkipsModelValidations
+        below = create(:short_link, account: account, max_clicks: 5)
+        past = create(:short_link, account: account, max_clicks: 5)
+        below.update_columns(clicks_count: 4) # rubocop:disable Rails/SkipsModelValidations
+        past.update_columns(clicks_count: 9) # rubocop:disable Rails/SkipsModelValidations
+
+        travel_to(2.hours.from_now) do
+          expect(described_class.in_state('on')).to contain_exactly(below)
+          expect(described_class.in_state('limit_reached')).to contain_exactly(on, past)
+          expect(described_class.in_state('off')).to contain_exactly(off)
+          expect(described_class.in_state('expired')).to contain_exactly(expired)
+          described_class.find_each do |link|
+            expect(described_class.in_state(link.state)).to match_array(described_class.select { |other| other.state == link.state })
+          end
         end
       end
 
@@ -307,13 +424,13 @@ RSpec.describe ShortLink do
       link = nil
       rows = told do
         link = create(:short_link, account: account, title: 'Summer sale')
-        link.update!(destination_url: 'https://shop.example.com/other', active: false)
+        link.update!(destination_url: 'https://shop.example.com/other', active: false, max_clicks: 50)
         ShortLinkClick.record(link, instance_double(ShortLinks::Visit, counts?: true, referrer_host: nil, device: 'mobile'))
         link.reload.destroy!
       end
 
       expect(rows.map(&:first)).to eq(%w[create update destroy])
-      expect(rows.second.last['fields']).to contain_exactly('destination_url', 'active')
+      expect(rows.second.last['fields']).to contain_exactly('destination_url', 'active', 'max_clicks')
       expect(rows.to_s).to include('Summer sale')
     end
   end

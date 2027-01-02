@@ -3774,6 +3774,7 @@ ActiveRecord::Schema[7.1].define(version: 2027_03_30_100000) do
     t.string "title", limit: 120
     t.boolean "active", default: true, null: false
     t.datetime "expires_at"
+    t.bigint "max_clicks"
     t.string "utm_source", limit: 100
     t.string "utm_medium", limit: 100
     t.string "utm_campaign", limit: 100

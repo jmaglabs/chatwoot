@@ -42,8 +42,13 @@ const TEXTS = {
   expiresHint:
     'Depois dessa data e hora o link para de abrir. Em branco, ele não expira.',
   expiresPast: 'A validade precisa ser uma data e hora futuras.',
+  limitHint:
+    'O link para de abrir quando chegar a esse total de cliques. Prévias e robôs não contam. Em branco, não há limite.',
+  limitInvalid: 'O limite precisa ser um número de 1 a 1.000.000.000.',
+  limitReached: 'O limite precisa ser maior que os cliques que o link já tem.',
   error: 'Não foi possível salvar o link. Tente de novo.',
 };
+const LIMIT = 'short-link-max-clicks';
 
 const saved = (changes = {}) => ({ data: { payload: aLink(changes) } });
 const alreadyTyped = {
@@ -96,14 +101,19 @@ describe('ShortLinkFormDialog', () => {
       expect(byId(wrapper, 'dialog-confirm').text()).toBe('Criar link');
       expect(byId(wrapper, 'dialog-cancel').text()).toBe('Cancelar');
 
-      const labels = ['destination', 'name', 'ending', 'expires'].map(name =>
-        box(wrapper, `short-link-${name}`).get('label').text()
-      );
+      const labels = [
+        'destination',
+        'name',
+        'ending',
+        'expires',
+        'max-clicks',
+      ].map(name => box(wrapper, `short-link-${name}`).get('label').text());
       expect(labels).toEqual([
         'Endereço de destino',
         'Nome (opcional)',
         'Final do link (opcional)',
         'Validade (opcional)',
+        'Limite de cliques (opcional)',
       ]);
       expect(under(wrapper, 'short-link-destination').text()).toBe(
         TEXTS.destinationHint
@@ -114,6 +124,12 @@ describe('ShortLinkFormDialog', () => {
       expect(field(wrapper, 'short-link-expires').attributes('type')).toBe(
         'datetime-local'
       );
+      expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitHint);
+      expect(field(wrapper, LIMIT).attributes()).toMatchObject({
+        type: 'text',
+        inputmode: 'numeric',
+        placeholder: 'Ex.: 100',
+      });
       expect(
         ['destination', 'name', 'ending'].map(name =>
           field(wrapper, `short-link-${name}`).attributes('maxlength')
@@ -214,6 +230,7 @@ describe('ShortLinkFormDialog', () => {
       await type(wrapper, 'short-link-name', ' Promoção de inverno ');
       await type(wrapper, 'short-link-ending', 'Promo-Inverno');
       await type(wrapper, 'short-link-expires', AHEAD);
+      await type(wrapper, LIMIT, '250');
       await openCampaign(wrapper);
       await type(wrapper, 'short-link-utm_campaign', 'Promoção de Inverno');
       await type(wrapper, 'short-link-utm_source', 'Instagram');
@@ -227,6 +244,7 @@ describe('ShortLinkFormDialog', () => {
           title: 'Promoção de inverno',
           slug: 'promo-inverno',
           expires_at: new Date(AHEAD).toISOString(),
+          max_clicks: 250,
           utm_campaign: 'promocao-de-inverno',
           utm_source: 'instagram',
           utm_medium: 'social',
@@ -283,6 +301,74 @@ describe('ShortLinkFormDialog', () => {
 
       expect(ShortLinksAPI.create).toHaveBeenCalledTimes(1);
       expect('expires_at' in ShortLinksAPI.create.mock.calls[0][0]).toBe(false);
+    });
+
+    it('keeps only the digits of the limit of clicks, in sight of the person', async () => {
+      const wrapper = await show();
+
+      await type(wrapper, 'short-link-destination', DESTINATION);
+      await type(wrapper, LIMIT, '12');
+      // The same digits with something else: the field goes back to them.
+      await type(wrapper, LIMIT, '12a');
+      expect(valueOf(wrapper, LIMIT)).toBe('12');
+
+      await type(wrapper, LIMIT, ' 1.000 ');
+      expect(valueOf(wrapper, LIMIT)).toBe('1000');
+      expect(isRefused(wrapper, LIMIT)).toBe(false);
+
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.create.mock.calls[0][0].max_clicks).toBe(1000);
+
+      wrapper.vm.open();
+      await flushPromises();
+      await type(wrapper, 'short-link-destination', DESTINATION);
+      await type(wrapper, LIMIT, 'cem');
+      expect(valueOf(wrapper, LIMIT)).toBe('');
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.create).toHaveBeenCalledTimes(2);
+      expect('max_clicks' in ShortLinksAPI.create.mock.calls[1][0]).toBe(false);
+    });
+
+    it.each(['0', '000', '1000000001', '99999999999'])(
+      'does not take %s as the limit of clicks',
+      async typed => {
+        const wrapper = await show();
+
+        await type(wrapper, 'short-link-destination', DESTINATION);
+        await type(wrapper, LIMIT, typed);
+        expect(isRefused(wrapper, LIMIT)).toBe(false);
+        await submit(wrapper);
+
+        expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitInvalid);
+        expect(isRefused(wrapper, LIMIT)).toBe(true);
+        expect(ShortLinksAPI.create).not.toHaveBeenCalled();
+
+        await type(wrapper, LIMIT, '1000000000');
+        expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitHint);
+        await submit(wrapper);
+
+        expect(ShortLinksAPI.create).toHaveBeenCalledTimes(1);
+        expect(ShortLinksAPI.create.mock.calls[0][0].max_clicks).toBe(
+          1000000000
+        );
+      }
+    );
+
+    it('complains of the limit of clicks when the person leaves the field', async () => {
+      const wrapper = await show();
+
+      await type(wrapper, LIMIT, '0');
+      expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitHint);
+      await leave(wrapper, LIMIT);
+
+      expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitInvalid);
+
+      await type(wrapper, LIMIT, '');
+
+      expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitHint);
+      expect(isRefused(wrapper, LIMIT)).toBe(false);
     });
 
     it('complains of a validity that has passed when the person leaves the field', async () => {
@@ -375,6 +461,7 @@ describe('ShortLinkFormDialog', () => {
   describe('for a link already made', () => {
     const link = aLink({
       expires_at: seconds(AHEAD),
+      max_clicks: 500,
       utm_campaign: 'inverno',
       utm_source: 'instagram',
     });
@@ -395,6 +482,9 @@ describe('ShortLinkFormDialog', () => {
       );
       expect(valueOf(wrapper, 'short-link-expires')).toBe(AHEAD);
       expect(byId(wrapper, 'short-link-expires-clear').exists()).toBe(true);
+      expect(valueOf(wrapper, LIMIT)).toBe('500');
+      // Without clicks, there is nothing to tell about them.
+      expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitHint);
       expect(byId(wrapper, 'short-link-campaign').exists()).toBe(true);
       expect(byId(wrapper, 'short-link-campaign-open').exists()).toBe(false);
       expect(TAGS.map(tag => valueOf(wrapper, `short-link-${tag}`))).toEqual([
@@ -412,6 +502,7 @@ describe('ShortLinkFormDialog', () => {
 
       expect(valueOf(wrapper, 'short-link-name')).toBe('');
       expect(valueOf(wrapper, 'short-link-expires')).toBe('');
+      expect(valueOf(wrapper, LIMIT)).toBe('');
       expect(byId(wrapper, 'short-link-campaign').exists()).toBe(false);
       expect(byId(wrapper, 'short-link-campaign-open').exists()).toBe(true);
     });
@@ -462,6 +553,93 @@ describe('ShortLinkFormDialog', () => {
 
       expect(ShortLinksAPI.update).toHaveBeenCalledTimes(2);
       expect(ShortLinksAPI.update.mock.calls[1][1].expires_at).toBe('');
+    });
+
+    it('sends the new limit of clicks, or none when it was taken off', async () => {
+      const wrapper = await show(link);
+
+      await type(wrapper, LIMIT, '800');
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.update.mock.calls[0][1].max_clicks).toBe(800);
+      expect('expires_at' in ShortLinksAPI.update.mock.calls[0][1]).toBe(false);
+
+      wrapper.vm.open(link);
+      await flushPromises();
+      await type(wrapper, LIMIT, '');
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.update).toHaveBeenCalledTimes(2);
+      expect(ShortLinksAPI.update.mock.calls[1][1].max_clicks).toBeNull();
+
+      // The same number written in another way is not a change.
+      wrapper.vm.open(link);
+      await flushPromises();
+      await type(wrapper, LIMIT, '0500');
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.update).toHaveBeenCalledTimes(3);
+      expect('max_clicks' in ShortLinksAPI.update.mock.calls[2][1]).toBe(false);
+    });
+
+    it.each([
+      [1, 'Este link já tem 1 clique.'],
+      [1234, 'Este link já tem 1.234 cliques.'],
+    ])(
+      'tells that the link has %i clicks, and takes only a limit above them',
+      async (count, soFar) => {
+        const wrapper = await show(aLink({ clicks_count: count }));
+
+        expect(under(wrapper, LIMIT).text()).toBe(
+          `${TEXTS.limitHint} ${soFar}`
+        );
+
+        await type(wrapper, LIMIT, String(count));
+        await submit(wrapper);
+
+        expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitReached);
+        expect(isRefused(wrapper, LIMIT)).toBe(true);
+        expect(ShortLinksAPI.update).not.toHaveBeenCalled();
+
+        await type(wrapper, LIMIT, String(count + 1));
+        await submit(wrapper);
+
+        expect(ShortLinksAPI.update).toHaveBeenCalledTimes(1);
+        expect(ShortLinksAPI.update.mock.calls[0][1].max_clicks).toBe(
+          count + 1
+        );
+      }
+    );
+
+    it('keeps a limit that was reached, but does not take another one that is', async () => {
+      const reached = aLink({
+        state: 'limit_reached',
+        clicks_count: 100,
+        max_clicks: 100,
+      });
+      const wrapper = await show(reached);
+      expect(valueOf(wrapper, LIMIT)).toBe('100');
+      expect(isRefused(wrapper, LIMIT)).toBe(false);
+
+      await type(wrapper, 'short-link-name', 'Outro nome');
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.update).toHaveBeenCalledTimes(1);
+      expect('max_clicks' in ShortLinksAPI.update.mock.calls[0][1]).toBe(false);
+
+      wrapper.vm.open(reached);
+      await flushPromises();
+      await type(wrapper, LIMIT, '90');
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.update).toHaveBeenCalledTimes(1);
+      expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitReached);
+
+      await type(wrapper, LIMIT, '101');
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.update).toHaveBeenCalledTimes(2);
+      expect(ShortLinksAPI.update.mock.calls[1][1].max_clicks).toBe(101);
     });
 
     it('keeps a validity that has passed, but does not take another one that has', async () => {
@@ -557,6 +735,35 @@ describe('ShortLinkFormDialog', () => {
 
       expect(isRefused(wrapper, 'short-link-expires')).toBe(false);
       expect(wrapper.text()).not.toContain(message);
+    });
+
+    it('puts a refusal of the limit of clicks under the limit', async () => {
+      const message =
+        'O limite de cliques precisa ser maior que os cliques que o link já tem.';
+      ShortLinksAPI.update.mockRejectedValueOnce(
+        refusal({ message, attributes: ['max_clicks'] })
+      );
+      // Clicks that came after the list was loaded: only the server knows.
+      const wrapper = await show(aLink({ clicks_count: 3 }));
+
+      await type(wrapper, LIMIT, '5');
+      await submit(wrapper);
+
+      expect(under(wrapper, LIMIT).text()).toBe(message);
+      expect(isRefused(wrapper, LIMIT)).toBe(true);
+      expect(byId(wrapper, 'short-link-error').exists()).toBe(false);
+      expect(wrapper.emitted('saved')).toBeUndefined();
+
+      await type(wrapper, LIMIT, '50');
+
+      expect(isRefused(wrapper, LIMIT)).toBe(false);
+      expect(wrapper.text()).not.toContain(message);
+
+      await submit(wrapper);
+
+      expect(ShortLinksAPI.update).toHaveBeenCalledTimes(2);
+      expect(ShortLinksAPI.update.mock.calls[1][1].max_clicks).toBe(50);
+      expect(wrapper.emitted('saved')).toHaveLength(1);
     });
 
     it('puts over the buttons a reason that is not about a field of the form', async () => {
@@ -667,6 +874,7 @@ describe('ShortLinkFormDialog', () => {
     await type(wrapper, 'short-link-name', 'Promoção');
     await type(wrapper, 'short-link-ending', 'promo');
     await type(wrapper, 'short-link-expires', AHEAD);
+    await type(wrapper, LIMIT, '40');
     await openCampaign(wrapper);
     await type(wrapper, 'short-link-utm_campaign', 'inverno');
     await submit(wrapper);
@@ -678,10 +886,10 @@ describe('ShortLinkFormDialog', () => {
     await flushPromises();
 
     expect(
-      ['destination', 'name', 'ending', 'expires'].map(name =>
+      ['destination', 'name', 'ending', 'expires', 'max-clicks'].map(name =>
         valueOf(wrapper, `short-link-${name}`)
       )
-    ).toEqual(['', '', '', '']);
+    ).toEqual(['', '', '', '', '']);
     expect(byId(wrapper, 'short-link-campaign').exists()).toBe(false);
     expect(byId(wrapper, 'short-link-error').exists()).toBe(false);
     expect(wrapper.find('[data-refused]').exists()).toBe(false);
@@ -692,7 +900,9 @@ describe('ShortLinkFormDialog', () => {
   });
 
   it('goes from a link being changed to a new one', async () => {
-    const wrapper = await show(aLink({ utm_campaign: 'inverno' }));
+    const wrapper = await show(
+      aLink({ utm_campaign: 'inverno', clicks_count: 9, max_clicks: 40 })
+    );
     await byId(wrapper, 'dialog-cancel').trigger('click');
 
     wrapper.vm.open();
@@ -701,6 +911,8 @@ describe('ShortLinkFormDialog', () => {
     expect(byId(wrapper, 'dialog-title').text()).toBe('Novo link curto');
     expect(valueOf(wrapper, 'short-link-destination')).toBe('');
     expect(valueOf(wrapper, 'short-link-ending')).toBe('');
+    expect(valueOf(wrapper, LIMIT)).toBe('');
+    expect(under(wrapper, LIMIT).text()).toBe(TEXTS.limitHint);
     expect(byId(wrapper, 'short-link-address').exists()).toBe(false);
     expect(byId(wrapper, 'short-link-campaign').exists()).toBe(false);
 
@@ -738,5 +950,32 @@ describe('ShortLinkFormDialog', () => {
     expect(under(wrapper, 'short-link-destination').text()).toBe(
       'Enter the address the link should open.'
     );
+  });
+
+  it('has the texts of the limit of clicks in English', async () => {
+    const wrapper = await show(aLink({ clicks_count: 1234 }), 'en');
+
+    expect(box(wrapper, LIMIT).get('label').text()).toBe(
+      'Click limit (optional)'
+    );
+    expect(field(wrapper, LIMIT).attributes('placeholder')).toBe('E.g.: 100');
+    expect(under(wrapper, LIMIT).text()).toBe(
+      'The link stops opening when it reaches this total of clicks. Previews and robots do not count. Left blank, there is no limit. This link has 1,234 clicks so far.'
+    );
+
+    await type(wrapper, LIMIT, '0');
+    await submit(wrapper);
+
+    expect(under(wrapper, LIMIT).text()).toBe(
+      'The limit must be a number from 1 to 1,000,000,000.'
+    );
+
+    await type(wrapper, LIMIT, '1234');
+    await submit(wrapper);
+
+    expect(under(wrapper, LIMIT).text()).toBe(
+      'The limit must be above the clicks the link already has.'
+    );
+    expect(ShortLinksAPI.update).not.toHaveBeenCalled();
   });
 });

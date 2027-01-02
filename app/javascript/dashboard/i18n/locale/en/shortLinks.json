@@ -8,9 +8,11 @@
     "STATES": {
       "ON": "Active",
       "OFF": "Turned off",
-      "EXPIRED": "Expired"
+      "EXPIRED": "Expired",
+      "LIMIT_REACHED": "Limit reached"
     },
     "CLICKS": "{count} click | {count} clicks",
+    "CLICKS_OF": "{count} of {max} click | {count} of {max} clicks",
     "LIST": {
       "TITLE": "Short links",
       "DESCRIPTION": "Create short addresses to share and see how many times each one was opened.",
@@ -21,7 +23,8 @@
         "ALL": "All",
         "ON": "Active",
         "OFF": "Turned off",
-        "EXPIRED": "Expired"
+        "EXPIRED": "Expired",
+        "LIMIT_REACHED": "Limit reached"
       },
       "SORT": {
         "LABEL": "Order of the list",
@@ -80,6 +83,12 @@
       "EXPIRES_HINT": "After this date and time the link stops opening. Left blank, it does not expire.",
       "EXPIRES_CLEAR": "Remove the validity",
       "EXPIRES_PAST": "The validity must be a future date and time.",
+      "MAX_CLICKS": "Click limit (optional)",
+      "MAX_CLICKS_PLACEHOLDER": "E.g.: 100",
+      "MAX_CLICKS_HINT": "The link stops opening when it reaches this total of clicks. Previews and robots do not count. Left blank, there is no limit.",
+      "MAX_CLICKS_SO_FAR": "This link has {count} click so far. | This link has {count} clicks so far.",
+      "MAX_CLICKS_INVALID": "The limit must be a number from 1 to {max}.",
+      "MAX_CLICKS_REACHED": "The limit must be above the clicks the link already has.",
       "CAMPAIGN": {
         "OPEN": "Add a campaign",
         "TITLE": "Campaign (optional)",

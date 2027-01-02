@@ -2,7 +2,8 @@
 # leads here (config/routes.rb): these paths do not exist on the address of the panel.
 #
 # GET /:slug -> goes to the destination and counts the opening. A 302 that nobody keeps, so the
-#      destination can change later and every opening is counted.
+#      destination can change later and every opening is counted. A link that ended (turned off,
+#      expired, or with all the clicks of its limit used) answers 410.
 # GET /      -> there is nothing to open: the "not found" page
 class ShortLinkRedirectsController < ActionController::Base # rubocop:disable Rails/ApplicationController
   PAGE_TEXT = 'short_links.pages.not_found.title'.freeze
@@ -25,7 +26,9 @@ class ShortLinkRedirectsController < ActionController::Base # rubocop:disable Ra
     return page(:gone, link.account) unless link.open?
 
     visit = ShortLinks::Visit.new(request)
-    ShortLinkClick.record(link, visit)
+    opens = ShortLinkClick.record(link, visit)
+    return page(opens.nil? ? :service_unavailable : :gone, link.account) unless opens
+
     redirect_to link.target_url(visit.click_ids), status: :found, allow_other_host: true
   end
 

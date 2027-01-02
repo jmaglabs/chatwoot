@@ -2,11 +2,12 @@
 // is the one that decides: here it only spares a round trip and shows the
 // person what will be kept.
 
-export const LINK_STATES = ['on', 'off', 'expired'];
 export const MAX_TITLE = 120;
 export const MAX_TAG = 100;
 export const MAX_URL = 2048;
 export const MAX_ENDING = 50;
+// The largest limit of clicks a link takes.
+export const MAX_CLICKS = 1000000000;
 
 // The campaign tags (UTM) of a link, in the order of the form.
 export const TAGS = [
@@ -59,6 +60,20 @@ export const toLocalInput = seconds => {
 export const fromLocalInput = value => {
   const date = value ? new Date(value) : null;
   return date && !Number.isNaN(date.getTime()) ? date.toISOString() : '';
+};
+
+// The limit of clicks is typed in digits only. What else comes with a number
+// that was pasted ("1.000") is left out as it arrives, in sight of the person.
+export const onlyDigits = text => String(text ?? '').replace(/\D/g, '');
+
+// The limit of clicks as the API takes it: a whole number from 1 to the largest
+// one, nothing (null) for a field left blank, and NaN for what is neither.
+export const readClickLimit = text => {
+  const typed = String(text ?? '').trim();
+  if (!typed) return null;
+  if (!/^[0-9]{1,10}$/.test(typed)) return NaN;
+  const limit = Number(typed);
+  return limit >= 1 && limit <= MAX_CLICKS ? limit : NaN;
 };
 
 // The name a link goes by on the screens: the one the team gave, or its ending.

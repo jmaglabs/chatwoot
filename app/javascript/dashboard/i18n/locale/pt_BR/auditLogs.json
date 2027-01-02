@@ -505,6 +505,7 @@
       "SUBJECT": "assunto",
       "DESTINATION_URL": "destino",
       "EXPIRES_AT": "validade",
+      "MAX_CLICKS": "limite de cliques",
       "UTM_SOURCE": "origem da campanha",
       "UTM_MEDIUM": "meio da campanha",
       "UTM_CAMPAIGN": "campanha",

@@ -90,6 +90,7 @@ export const aLink = (changes = {}) => ({
   utm_term: null,
   utm_content: null,
   expires_at: null,
+  max_clicks: null,
   last_clicked_at: null,
   created_at: 1798804800,
   updated_at: 1798804800,

@@ -916,6 +916,7 @@ describe('Helper functions', () => {
             'destination_url',
             'active',
             'expires_at',
+            'max_clicks',
             'utm_source',
             'utm_medium',
             'utm_campaign',
@@ -924,7 +925,7 @@ describe('Helper functions', () => {
           ],
         },
       });
-      expect(fields).toHaveLength(9);
+      expect(fields).toHaveLength(10);
       fields.forEach(field => {
         expect(en.AUDIT_LOGS.FIELDS[field.toUpperCase()]).toEqual(
           expect.any(String)

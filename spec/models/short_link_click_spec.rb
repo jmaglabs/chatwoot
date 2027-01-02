@@ -9,12 +9,18 @@ RSpec.describe ShortLinkClick do
 
   it 'keeps one row per opening, with the site and the device, and adds to the total of the link' do
     travel_to(noon) do
-      expect { 2.times { described_class.record(link, visit) } }.to change(described_class, :count).by(2)
+      expect { 2.times { expect(described_class.record(link, visit)).to be(true) } }.to change(described_class, :count).by(2)
     end
 
     expect(described_class.last).to have_attributes(short_link_id: link.id, account_id: link.account_id, referrer_host: 'social.example',
                                                     device: 'mobile', created_at: noon)
     expect(link.reload).to have_attributes(clicks_count: 2, last_clicked_at: noon)
+  end
+
+  it 'leaves the ways of finding an opening as every model has them' do
+    described_class.record(link, visit)
+
+    expect(described_class.take).to have_attributes(short_link_id: link.id)
   end
 
   it 'keeps nothing about who opened' do
@@ -27,20 +33,83 @@ RSpec.describe ShortLinkClick do
     expect { described_class.record(link, visit) }.not_to(change { link.reload.updated_at })
   end
 
-  it 'does not count what is not a person opening' do
+  it 'does not count what is not a person opening, which opens the link all the same' do
     quiet = instance_double(ShortLinks::Visit, counts?: false)
 
-    expect { described_class.record(link, quiet) }.not_to change(described_class, :count)
+    expect { expect(described_class.record(link, quiet)).to be(true) }.not_to change(described_class, :count)
     expect(link.reload).to have_attributes(clicks_count: 0, last_clicked_at: nil)
   end
 
-  it 'never stops the link from opening when the count fails' do
-    allow(described_class).to receive(:create!).and_raise(ActiveRecord::StatementInvalid, 'the table is away')
-    allow(Rails.logger).to receive(:warn)
+  describe 'a link with a limit of clicks' do
+    let(:link) { create(:short_link, max_clicks: 2) }
 
-    expect(described_class.record(link, visit)).to be_nil
-    expect(Rails.logger).to have_received(:warn).with('Short link click not counted (ActiveRecord::StatementInvalid)')
-    expect(link.reload.clicks_count).to eq(0)
+    it 'opens for as many people as its limit, and not for one more' do
+      expect(Array.new(4) { described_class.record(link, visit) }).to eq([true, true, false, false])
+
+      expect(link.reload).to have_attributes(clicks_count: 2, state: 'limit_reached')
+      expect(described_class.count).to eq(2)
+    end
+
+    it 'does not spend a click with what is not a person opening' do
+      quiet = instance_double(ShortLinks::Visit, counts?: false)
+
+      expect(Array.new(5) { described_class.record(link, quiet) }).to all(be(true))
+      expect(link.reload.clicks_count).to eq(0)
+      expect(Array.new(3) { described_class.record(link, visit) }).to eq([true, true, false])
+    end
+
+    it 'decides in the database, not in the copy it has: the last click goes to one opening only' do
+      link.update!(max_clicks: 1)
+      late = ShortLink.find(link.id)
+
+      expect(described_class.record(link, visit)).to be(true)
+      expect(late).to have_attributes(clicks_count: 0, open?: true)
+      expect(described_class.record(late, visit)).to be(false)
+      expect(link.reload.clicks_count).to eq(1)
+      expect(described_class.count).to eq(1)
+    end
+
+    it 'follows the limit as it is now: more clicks when it was raised or taken away' do
+      expect(Array.new(3) { described_class.record(link, visit) }).to eq([true, true, false])
+
+      link.reload.update!(max_clicks: 3)
+      expect(Array.new(2) { described_class.record(link, visit) }).to eq([true, false])
+
+      link.reload.update!(max_clicks: nil)
+      expect(described_class.record(link, visit)).to be(true)
+      expect(link.reload.clicks_count).to eq(4)
+    end
+  end
+
+  describe 'when the count fails' do
+    before { allow(Rails.logger).to receive(:warn) }
+
+    it 'still opens a link without a limit, which has nothing to keep' do
+      allow(ShortLink).to receive(:take_click).and_raise(ActiveRecord::StatementInvalid, 'the table is away')
+
+      expect(described_class.record(link, visit)).to be(true)
+      expect(Rails.logger).to have_received(:warn).with('Short link click not counted (ActiveRecord::StatementInvalid)')
+      expect(link.reload.clicks_count).to eq(0)
+    end
+
+    it 'does not open a link with a limit, and says that nobody knows whether the click fits' do
+      link.update!(max_clicks: 5)
+      allow(ShortLink).to receive(:take_click).and_raise(ActiveRecord::StatementInvalid, 'the table is away')
+
+      expect(described_class.record(link, visit)).to be_nil
+      expect(Rails.logger).to have_received(:warn).with('Short link click not counted (ActiveRecord::StatementInvalid)')
+      expect(described_class.count).to eq(0)
+    end
+
+    it 'opens the link whose click was counted and only the row of the report was lost' do
+      link.update!(max_clicks: 1)
+      allow(described_class).to receive(:create!).and_raise(ActiveRecord::StatementInvalid, 'the table is away')
+
+      expect(described_class.record(link, visit)).to be(true)
+      expect(Rails.logger).to have_received(:warn).with('Short link click left out of the report (ActiveRecord::StatementInvalid)')
+      expect(link.reload).to have_attributes(clicks_count: 1, state: 'limit_reached')
+      expect(described_class.record(link, visit)).to be(false)
+    end
   end
 
   describe 'leaving' do

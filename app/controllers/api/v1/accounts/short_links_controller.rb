@@ -5,6 +5,7 @@ class Api::V1::Accounts::ShortLinksController < Api::V1::Accounts::BaseControlle
   PER_PAGE = 25
   SORTS = { 'recent' => :recent_first, 'clicks' => :most_clicked_first }.freeze
   MAX_SUGGESTIONS = 50
+  VALIDITY = %i[expires_at max_clicks].freeze
 
   account_system :links
   rescue_from ActiveRecord::RecordInvalid, with: :render_link_invalid
@@ -74,8 +75,12 @@ class Api::V1::Accounts::ShortLinksController < Api::V1::Accounts::BaseControlle
     authorize @link
   end
 
+  # A validity that came as a list or as an object goes to the link as the text it is, and the link
+  # refuses it. Left out, like the rest of what is not of the form, it would make a link with no end.
   def link_params
-    params.permit(:destination_url, :title, :slug, :expires_at, :active, *ShortLink::TAGS)
+    taken = params.permit(:destination_url, :title, :slug, :expires_at, :max_clicks, :active, *ShortLink::TAGS)
+    VALIDITY.each { |name| taken[name] = params[name].to_s if params.key?(name) && !taken.key?(name) }
+    taken
   end
 
   def typed(tag)
@@ -90,7 +95,7 @@ class Api::V1::Accounts::ShortLinksController < Api::V1::Accounts::BaseControlle
   end
 
   def link_json(link)
-    link.slice(:id, :slug, :short_url, :destination_url, :target_url, :title, :active, :state, :clicks_count, *ShortLink::TAGS)
+    link.slice(:id, :slug, :short_url, :destination_url, :target_url, :title, :active, :state, :clicks_count, :max_clicks, *ShortLink::TAGS)
         .merge(expires_at: link.expires_at&.to_i, last_clicked_at: link.last_clicked_at&.to_i,
                created_at: link.created_at.to_i, updated_at: link.updated_at.to_i,
                created_by: link.created_by&.slice(:id, :name))

@@ -13,6 +13,8 @@ en:
       slug_fixed: 'The ending of a link cannot be changed. Create another link.'
       expires_invalid: 'Enter a valid date and time for the expiry.'
       expires_past: 'The expiry needs to be in the future.'
+      max_clicks_invalid: 'The limit of clicks needs to be a whole number from 1 to 1,000,000,000.'
+      max_clicks_reached: 'The limit of clicks needs to be above the clicks the link already has.'
       active_invalid: 'The link needs to be either on or turned off.'
       too_many: 'This account reached the limit of %{max} short links. Delete the ones no longer in use.'
     pages:
@@ -22,3 +24,6 @@ en:
       gone:
         title: 'This link is no longer available'
         text: 'It expired or was turned off by who created it.'
+      service_unavailable:
+        title: 'This link cannot be opened right now'
+        text: 'Try again in a moment.'

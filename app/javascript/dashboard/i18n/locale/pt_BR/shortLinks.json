@@ -8,9 +8,11 @@
     "STATES": {
       "ON": "Ativo",
       "OFF": "Desativado",
-      "EXPIRED": "Expirado"
+      "EXPIRED": "Expirado",
+      "LIMIT_REACHED": "Limite atingido"
     },
     "CLICKS": "{count} clique | {count} cliques",
+    "CLICKS_OF": "{count} de {max} clique | {count} de {max} cliques",
     "LIST": {
       "TITLE": "Links curtos",
       "DESCRIPTION": "Crie endereços curtos para divulgar e veja quantas vezes cada um foi aberto.",
@@ -21,7 +23,8 @@
         "ALL": "Todos",
         "ON": "Ativos",
         "OFF": "Desativados",
-        "EXPIRED": "Expirados"
+        "EXPIRED": "Expirados",
+        "LIMIT_REACHED": "Limite atingido"
       },
       "SORT": {
         "LABEL": "Ordem da lista",
@@ -80,6 +83,12 @@
       "EXPIRES_HINT": "Depois dessa data e hora o link para de abrir. Em branco, ele não expira.",
       "EXPIRES_CLEAR": "Tirar a validade",
       "EXPIRES_PAST": "A validade precisa ser uma data e hora futuras.",
+      "MAX_CLICKS": "Limite de cliques (opcional)",
+      "MAX_CLICKS_PLACEHOLDER": "Ex.: 100",
+      "MAX_CLICKS_HINT": "O link para de abrir quando chegar a esse total de cliques. Prévias e robôs não contam. Em branco, não há limite.",
+      "MAX_CLICKS_SO_FAR": "Este link já tem {count} clique. | Este link já tem {count} cliques.",
+      "MAX_CLICKS_INVALID": "O limite precisa ser um número de 1 a {max}.",
+      "MAX_CLICKS_REACHED": "O limite precisa ser maior que os cliques que o link já tem.",
       "CAMPAIGN": {
         "OPEN": "Informar campanha",
         "TITLE": "Campanha (opcional)",

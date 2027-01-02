@@ -4,8 +4,10 @@
 import { computed, nextTick, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import ShortLinksAPI from 'dashboard/api/shortLinks';
+import { useNumberFormatter } from 'shared/composables/useNumberFormatter';
 import {
   EXACT_TEXT,
+  MAX_CLICKS,
   MAX_ENDING,
   MAX_TAG,
   MAX_TITLE,
@@ -13,7 +15,9 @@ import {
   TAGS,
   fromLocalInput,
   isEndingValid,
+  onlyDigits,
   plainAddress,
+  readClickLimit,
   tidyEnding,
   tidyTag,
   toLocalInput,
@@ -31,12 +35,14 @@ const props = defineProps({
 const emit = defineEmits(['saved']);
 
 const { t } = useI18n();
+const { formatFullNumber } = useNumberFormatter();
 
 const emptyForm = () => ({
   destination_url: '',
   title: '',
   slug: '',
   expires: '',
+  max_clicks: '',
   ...Object.fromEntries(TAGS.map(tag => [tag, ''])),
 });
 const NO_REFUSAL = { text: '', fields: [] };
@@ -47,6 +53,7 @@ const form = reactive(emptyForm());
 const touched = reactive({});
 const editing = ref(null);
 const expiresBefore = ref('');
+const limitBefore = ref(null);
 const hasCampaign = ref(false);
 const attempted = ref(false);
 const isSaving = ref(false);
@@ -89,6 +96,21 @@ const address = computed(() => {
 // A validity that was not touched stays as it is, even when it has passed: the
 // server only asks a new one to be ahead.
 const isExpiryNew = computed(() => form.expires !== expiresBefore.value);
+// The limit of clicks as it will be sent: a number, nothing, or NaN for what is
+// neither. Like the validity, it is only sent, and only checked, when changed.
+const limit = computed(() => readClickLimit(form.max_clicks));
+const isLimitNew = computed(() => limit.value !== limitBefore.value);
+const clicksSoFar = computed(() => editing.value?.clicks_count || 0);
+const limitHint = computed(() => {
+  const hint = t('SHORT_LINKS.FORM.MAX_CLICKS_HINT');
+  if (!clicksSoFar.value) return hint;
+  const soFar = t(
+    'SHORT_LINKS.FORM.MAX_CLICKS_SO_FAR',
+    { count: formatFullNumber(clicksSoFar.value) },
+    clicksSoFar.value
+  );
+  return `${hint} ${soFar}`;
+});
 
 const fieldErrors = computed(() => {
   const errors = {};
@@ -104,6 +126,19 @@ const fieldErrors = computed(() => {
     !(new Date(form.expires).getTime() > Date.now())
   ) {
     errors.expires = t('SHORT_LINKS.FORM.EXPIRES_PAST');
+  }
+  if (isLimitNew.value && Number.isNaN(limit.value)) {
+    errors.max_clicks = t('SHORT_LINKS.FORM.MAX_CLICKS_INVALID', {
+      max: formatFullNumber(MAX_CLICKS),
+    });
+  } else if (
+    isLimitNew.value &&
+    limit.value !== null &&
+    limit.value <= clicksSoFar.value
+  ) {
+    // The count of the screen is never ahead of the real one: what is refused
+    // here, the server refuses too.
+    errors.max_clicks = t('SHORT_LINKS.FORM.MAX_CLICKS_REACHED');
   }
   return errors;
 });
@@ -148,6 +183,14 @@ const clearExpires = () => {
   form.expires = '';
   forget('expires');
 };
+// The field of the limit shows the digits only. It is written here and not
+// left to the next drawing, which skips a value that ends as it was before.
+const typeLimit = event => {
+  const digits = onlyDigits(event.target.value);
+  if (event.target.value !== digits) event.target.value = digits;
+  form.max_clicks = digits;
+  forget('max_clicks');
+};
 const tidy = tag => {
   form[tag] = tidyTag(form[tag]);
 };
@@ -174,10 +217,12 @@ const open = (link = null) => {
       title: link.title || '',
       slug: link.slug,
       expires: toLocalInput(link.expires_at),
+      max_clicks: link.max_clicks ? String(link.max_clicks) : '',
       ...Object.fromEntries(TAGS.map(tag => [tag, link[tag] || ''])),
     });
   }
   expiresBefore.value = form.expires;
+  limitBefore.value = readClickLimit(form.max_clicks);
   hasCampaign.value = TAGS.some(tag => form[tag]);
   Object.keys(touched).forEach(key => delete touched[key]);
   attempted.value = false;
@@ -194,6 +239,7 @@ const payload = () => {
   };
   if (isNew.value) data.slug = ending.value;
   if (isExpiryNew.value) data.expires_at = fromLocalInput(form.expires);
+  if (isLimitNew.value) data.max_clicks = limit.value;
   return data;
 };
 
@@ -334,6 +380,19 @@ defineExpose({ open });
           @click="clearExpires"
         />
       </div>
+      <!-- Not type="number": it hands over nothing for what is not a number, and
+        the link would be saved without the limit the person typed. -->
+      <Input
+        v-model="form.max_clicks"
+        inputmode="numeric"
+        autocomplete="off"
+        :label="t('SHORT_LINKS.FORM.MAX_CLICKS')"
+        :placeholder="t('SHORT_LINKS.FORM.MAX_CLICKS_PLACEHOLDER')"
+        v-bind="fieldState('max_clicks', limitHint)"
+        data-testid="short-link-max-clicks"
+        @input="typeLimit"
+        @blur="touch('max_clicks')"
+      />
 
       <Button
         v-if="!hasCampaign"

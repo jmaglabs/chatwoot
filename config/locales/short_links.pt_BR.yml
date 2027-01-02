@@ -13,6 +13,8 @@ pt_BR:
       slug_fixed: 'O final de um link não pode ser alterado. Crie outro link.'
       expires_invalid: 'Informe uma data e hora válidas para a validade.'
       expires_past: 'A validade precisa ser uma data futura.'
+      max_clicks_invalid: 'O limite de cliques precisa ser um número inteiro de 1 a 1.000.000.000.'
+      max_clicks_reached: 'O limite de cliques precisa ser maior que os cliques que o link já tem.'
       active_invalid: 'O link precisa estar ativo ou desativado.'
       too_many: 'Esta conta chegou ao limite de %{max} links curtos. Apague os que não usa mais.'
     pages:
@@ -22,3 +24,6 @@ pt_BR:
       gone:
         title: 'Este link não está mais disponível'
         text: 'Ele expirou ou foi desativado por quem criou.'
+      service_unavailable:
+        title: 'Não foi possível abrir este link agora'
+        text: 'Tente de novo em instantes.'

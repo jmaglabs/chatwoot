@@ -8,6 +8,8 @@ RSpec.describe 'Short links on their own address', type: :request do
   let(:phone) do
     'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'
   end
+  # A browser name longer than the browser gem reads (2,048 bytes): it is of no person, and stops no link.
+  let(:too_long) { "#{phone} #{'x' * 3_000}" }
 
   around { |example| with_modified_env(SHORT_LINKS_DOMAIN: 'go.example.com') { example.run } }
 
@@ -89,7 +91,7 @@ RSpec.describe 'Short links on their own address', type: :request do
 
     it 'opens but does not count what is not a person opening it' do
       previews = ['WhatsApp/2.23.20.0', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)', 'TelegramBot (like TwitterBot)',
-                  'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'curl/8.5.0', '']
+                  'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'curl/8.5.0', '', too_long]
 
       expect do
         previews.each { |agent| expect(open_link('/promo-2027', 'User-Agent' => agent)).to have_http_status(:found), agent }
@@ -99,10 +101,111 @@ RSpec.describe 'Short links on their own address', type: :request do
       expect(link.reload.clicks_count).to eq(0)
     end
 
-    it 'still opens when the count fails' do
-      allow(ShortLinkClick).to receive(:create!).and_raise(ActiveRecord::StatementInvalid)
-
+    it 'still opens when the count fails, as it has no limit of clicks to keep' do
+      allow(ShortLink).to receive(:take_click).and_raise(ActiveRecord::StatementInvalid)
       expect(open_link('/promo-2027')).to have_http_status(:found)
+
+      allow(ShortLink).to receive(:take_click).and_call_original
+      allow(ShortLinkClick).to receive(:create!).and_raise(ActiveRecord::StatementInvalid)
+      expect(open_link('/promo-2027')).to have_http_status(:found)
+      expect(link.reload.clicks_count).to eq(1)
+    end
+  end
+
+  describe 'a link with a limit of clicks' do
+    let(:robots) do
+      ['WhatsApp/2.23.20.0', 'facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)',
+       'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'curl/8.5.0', '', too_long]
+    end
+
+    def expect_gone
+      expect(response).to have_http_status(:gone)
+      expect(response.body).to include('<title>This link is no longer available</title>')
+      expect(response.headers).to include('Cache-Control' => 'no-store', 'X-Robots-Tag' => 'noindex, nofollow')
+      expect(response.headers['Location']).to be_nil
+    end
+
+    it 'opens for as many people as its limit, and answers like an expired link from then on' do
+      link.update!(max_clicks: 2)
+
+      2.times { expect(open_link('/promo-2027').headers['Location']).to eq('https://shop.example.com/offer?ref=1') }
+      expect(link.reload).to have_attributes(clicks_count: 2, state: 'limit_reached')
+
+      2.times do
+        open_link('/promo-2027')
+        expect_gone
+      end
+      expect(link.reload.clicks_count).to eq(2)
+      expect(ShortLinkClick.count).to eq(2)
+    end
+
+    it 'does not spend a click with a preview, a robot or a prefetch: the one click is still there for a person' do
+      link.update!(max_clicks: 1)
+
+      robots.each { |agent| expect(open_link('/promo-2027', 'User-Agent' => agent)).to have_http_status(:found), agent }
+      expect(open_link('/promo-2027', verb: :head)).to have_http_status(:found)
+      expect(open_link('/promo-2027', 'Sec-Purpose' => 'prefetch;prerender')).to have_http_status(:found)
+      expect(link.reload).to have_attributes(clicks_count: 0, state: 'on')
+
+      expect(open_link('/promo-2027').headers['Location']).to eq('https://shop.example.com/offer?ref=1')
+      expect(link.reload).to have_attributes(clicks_count: 1, state: 'limit_reached')
+    end
+
+    it 'is closed to a preview, a robot and a prefetch too after the last click' do
+      link.update!(max_clicks: 1)
+      open_link('/promo-2027')
+
+      robots.each do |agent|
+        open_link('/promo-2027', 'User-Agent' => agent)
+        expect_gone
+      end
+      expect(open_link('/promo-2027', verb: :head)).to have_http_status(:gone)
+      expect(open_link('/promo-2027', 'Sec-Purpose' => 'prefetch;prerender')).to have_http_status(:gone)
+      expect(link.reload.clicks_count).to eq(1)
+      expect(ShortLinkClick.count).to eq(1)
+    end
+
+    it 'gives the last click to one opening only when two come at the same moment' do
+      link.update!(max_clicks: 1)
+      # The other opening takes the click after this one read the link, which still had it.
+      allow(ShortLink).to(receive(:find_by).and_wrap_original { |find, *args| find.call(*args).tap { ShortLink.take_click(link.id) } })
+
+      open_link('/promo-2027')
+
+      expect_gone
+      expect(link.reload.clicks_count).to eq(1)
+      expect(ShortLinkClick.count).to eq(0)
+    end
+
+    it 'opens again when the limit is raised or taken away' do
+      link.update!(max_clicks: 1)
+      expect(open_link('/promo-2027')).to have_http_status(:found)
+      expect(open_link('/promo-2027')).to have_http_status(:gone)
+
+      link.reload.update!(max_clicks: 2)
+      expect(open_link('/promo-2027')).to have_http_status(:found)
+      expect(open_link('/promo-2027')).to have_http_status(:gone)
+
+      link.reload.update!(max_clicks: nil)
+      expect(open_link('/promo-2027')).to have_http_status(:found)
+      expect(link.reload.clicks_count).to eq(3)
+    end
+
+    it 'asks to try again, and opens nothing, when the click could not be counted' do
+      account.update!(locale: 'pt_BR')
+      link.update!(max_clicks: 5)
+      allow(ShortLink).to receive(:take_click).and_raise(ActiveRecord::StatementInvalid)
+
+      open_link('/promo-2027')
+
+      expect(response).to have_http_status(:service_unavailable)
+      expect(response.body).to include('<title>Não foi possível abrir este link agora</title>', 'Tente de novo em instantes.')
+      expect(response.headers['Location']).to be_nil
+      expect(response.headers['Cache-Control']).to eq('no-store')
+      expect(ShortLinkClick.count).to eq(0)
+
+      open_link('/promo-2027', 'User-Agent' => robots.first)
+      expect(response).to have_http_status(:found)
     end
   end
 

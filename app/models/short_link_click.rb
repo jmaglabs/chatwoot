@@ -11,17 +11,37 @@ class ShortLinkClick < ApplicationRecord
 
   belongs_to :short_link
 
-  # Counts the opening (`visit`, a ShortLinks::Visit). Never stops the link from opening.
+  # Counts the opening (`visit`, a ShortLinks::Visit) and says whether the link opens for it.
+  # What is not a person opening is not counted, and uses none of the clicks of a limit.
+  #
+  # true:  the link opens. Without a limit, a count that fails never stops it from opening.
+  # false: the link has a limit of clicks, and this one came after the last of them.
+  # nil:   the link has a limit, and nobody knows whether this click fits: it could not be counted.
   def self.record(link, visit)
-    return unless visit.counts?
+    return true unless visit.counts?
 
     now = Time.current
-    create!(short_link_id: link.id, account_id: link.account_id, referrer_host: visit.referrer_host, device: visit.device, created_at: now)
-    ShortLink.where(id: link.id).update_all(['clicks_count = clicks_count + 1, last_clicked_at = ?', now]) # rubocop:disable Rails/SkipsModelValidations
+    counted = add_to_total(link, now)
+    add_to_report(link, visit, now) if counted
+    counted
+  end
+
+  # The click in the total of the link, which is also where its limit is checked.
+  def self.add_to_total(link, now)
+    ShortLink.take_click(link.id, now)
   rescue StandardError => e
     Rails.logger.warn("Short link click not counted (#{e.class.name})")
-    nil
+    link.max_clicks.nil? || nil
   end
+
+  # The row of the report. The click is already counted: a failure here only leaves it out of there.
+  def self.add_to_report(link, visit, now)
+    create!(short_link_id: link.id, account_id: link.account_id, referrer_host: visit.referrer_host, device: visit.device, created_at: now)
+  rescue StandardError => e
+    Rails.logger.warn("Short link click left out of the report (#{e.class.name})")
+  end
+
+  private_class_method :add_to_total, :add_to_report
 
   # Deletes the openings of `scope` in parts, for at most `budget`. Says whether it got to the end.
   def self.forget(scope, budget: 5.minutes)

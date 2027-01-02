@@ -85,6 +85,63 @@ describe('ShortLinkRow', () => {
     );
   });
 
+  it.each([
+    [0, 1, '0 de 1 clique'],
+    [1, 100, '1 de 100 cliques'],
+    [1234, 5000, '1.234 de 5.000 cliques'],
+  ])('counts %i of a limit of %i as "%s"', async (count, max, text) => {
+    const { wrapper } = await show({ clicks_count: count, max_clicks: max });
+
+    const clicks = byId(wrapper, 'short-link-clicks');
+    expect(clicks.text()).toBe(text);
+    expect(clicks.classes()).toContain('text-n-slate-12');
+    expect(clicks.classes()).not.toContain('text-n-amber-11');
+    expect(byId(wrapper, 'short-link-state').text()).toBe('Ativo');
+  });
+
+  it('tells when the link reached its limit of clicks', async () => {
+    const { wrapper } = await show({
+      state: 'limit_reached',
+      clicks_count: 100,
+      max_clicks: 100,
+    });
+
+    expect(byId(wrapper, 'short-link').attributes('data-state')).toBe(
+      'limit_reached'
+    );
+    const state = byId(wrapper, 'short-link-state');
+    expect(state.text()).toBe('Limite atingido');
+    expect(state.classes()).toContain('text-n-amber-11');
+    const clicks = byId(wrapper, 'short-link-clicks');
+    expect(clicks.text()).toBe('100 de 100 cliques');
+    expect(clicks.classes()).toContain('text-n-amber-11');
+    expect(clicks.classes()).not.toContain('text-n-slate-12');
+    expect(clicks.attributes('href')).toBe(
+      '/app/accounts/1/short-links/report?short_link_id=5'
+    );
+    // It is not turned off: the person can raise the limit, or turn it off.
+    expect(menu(wrapper).map(item => item.attributes('data-menu'))).toEqual([
+      'clicks',
+      'edit',
+      'off',
+      'delete',
+    ]);
+  });
+
+  it('keeps the count against the limit in a link turned off or expired', async () => {
+    const { wrapper } = await show({
+      active: false,
+      state: 'off',
+      clicks_count: 7,
+      max_clicks: 7,
+    });
+
+    expect(byId(wrapper, 'short-link-state').text()).toBe('Desativado');
+    const clicks = byId(wrapper, 'short-link-clicks');
+    expect(clicks.text()).toBe('7 de 7 cliques');
+    expect(clicks.classes()).not.toContain('text-n-amber-11');
+  });
+
   it('shows no last click, validity or campaign when there is none', async () => {
     const { wrapper } = await show();
 
@@ -307,5 +364,24 @@ describe('ShortLinkRow', () => {
       'Turn off',
       'Delete',
     ]);
+  });
+
+  it('tells the limit of clicks in English too', async () => {
+    const { wrapper } = await show(
+      { state: 'limit_reached', clicks_count: 5000, max_clicks: 5000 },
+      { locale: 'en' }
+    );
+
+    expect(byId(wrapper, 'short-link-state').text()).toBe('Limit reached');
+    expect(byId(wrapper, 'short-link-clicks').text()).toBe(
+      '5,000 of 5,000 clicks'
+    );
+
+    const { wrapper: single } = await show(
+      { clicks_count: 0, max_clicks: 1 },
+      { locale: 'en' }
+    );
+
+    expect(byId(single, 'short-link-clicks').text()).toBe('0 of 1 click');
   });
 });

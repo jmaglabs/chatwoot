@@ -13137,9 +13137,10 @@
             "enum": [
               "on",
               "off",
-              "expired"
+              "expired",
+              "limit_reached"
             ],
-            "description": "Situação: `on` abrindo, `off` desligado, `expired` passou da validade",
+            "description": "Situação: `on` abrindo, `off` desligado, `expired` passou da validade, `limit_reached` chegou ao limite de cliques",
             "example": "on"
           },
           "clicks_count": {
@@ -13192,6 +13193,14 @@
             ],
             "description": "Validade, em segundos desde 1970. Sem valor, o link não vence",
             "example": 1798761600
+          },
+          "max_clicks": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Limite de cliques. Quando `clicks_count` chega a ele, o link para de abrir. Sem valor, não há limite",
+            "example": 500
           },
           "last_clicked_at": {
             "type": [

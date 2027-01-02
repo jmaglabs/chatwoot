@@ -27,13 +27,14 @@ short_links:
           example: verao
       - name: state
         in: query
-        description: 'Só os links nesta situação: `on` abrindo, `off` desligados, `expired` vencidos'
+        description: 'Só os links nesta situação: `on` abrindo, `off` desligados, `expired` vencidos, `limit_reached` que chegaram ao limite de cliques'
         schema:
           type: string
           enum:
             - 'on'
             - 'off'
             - expired
+            - limit_reached
           example: 'on'
       - name: campaign
         in: query
@@ -143,6 +144,10 @@ short_links:
                 type: string
                 description: Validade, no formato ISO 8601. Depois dela o link para de abrir. Sem valor, não vence
                 example: '2031-01-15T18:00:00Z'
+              max_clicks:
+                type: integer
+                description: Limite de cliques, um número inteiro de 1 a 1.000.000.000. Quando o total de cliques chega a ele, o link para de abrir. Prévias e robôs não entram na contagem. Sem valor, não há limite
+                example: 500
               active:
                 type: boolean
                 description: Se o link já nasce ligado. Sem valor, ligado
@@ -254,7 +259,7 @@ short_links_item:
       - Links curtos
     operationId: alterar-link-curto
     summary: Alterar link curto
-    description: Altera o destino, o nome, a validade, a campanha ou liga e desliga o link. O final continua o mesmo. Mande só o que muda.
+    description: Altera o destino, o nome, a validade, o limite de cliques, a campanha ou liga e desliga o link. O final continua o mesmo. Mande só o que muda.
     x-new: true
     x-permission: agent
     security:
@@ -281,6 +286,12 @@ short_links_item:
                   - 'null'
                 description: Validade, no formato ISO 8601. Vazio tira a validade
                 example: '2031-01-15T18:00:00Z'
+              max_clicks:
+                type:
+                  - integer
+                  - 'null'
+                description: Limite de cliques, um número inteiro de 1 a 1.000.000.000 e maior que os cliques que o link já tem. Vazio tira o limite
+                example: 500
               active:
                 type: boolean
                 description: '`false` desliga o link, `true` liga de novo'

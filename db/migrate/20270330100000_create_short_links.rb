@@ -2,7 +2,8 @@
 # (SHORT_LINKS_DOMAIN) opens a destination.
 #
 # short_links: the links of each account. The ending is one in the whole installation, because the
-#   address is one for every account.
+#   address is one for every account. A link can stop opening on a date (expires_at) or after a
+#   number of clicks (max_clicks); without them it has no end.
 # short_link_clicks: one row per opening, for the report. It says nothing about who opened: no IP
 #   address, no browser name, no contact. Only the site it came from and the kind of device.
 #   No foreign key to the links: a link can have millions of openings, so it is deleted at once and
@@ -34,6 +35,7 @@ class CreateShortLinks < ActiveRecord::Migration[8.0]
       t.string :title, limit: 120
       t.boolean :active, null: false, default: true
       t.datetime :expires_at
+      t.bigint :max_clicks
       %i[utm_source utm_medium utm_campaign utm_term utm_content].each { |tag| t.string tag, limit: 100 }
       t.bigint :clicks_count, null: false, default: 0
       t.datetime :last_clicked_at

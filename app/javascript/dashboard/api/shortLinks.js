@@ -8,7 +8,8 @@ class ShortLinksAPI extends ApiClient {
     super('short_links', { accountScoped: true });
   }
 
-  // params: page, q, state (on | off | expired), campaign, sort (recent | clicks)
+  // params: page, q, state (on | off | expired | limit_reached), campaign,
+  // sort (recent | clicks)
   get({ signal, ...params } = {}) {
     return axios.get(this.url, { params, signal });
   }
