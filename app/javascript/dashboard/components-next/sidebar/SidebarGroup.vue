@@ -95,6 +95,12 @@ const hasActiveChild = computed(() => {
   return activeChild.value !== undefined;
 });
 
+// A closed group still lists the open screen: when that is the entry with the
+// number of the group, the name does not repeat it.
+const closedCount = computed(() =>
+  activeChild.value?.isGroupCount ? 0 : props.unreadCount
+);
+
 // On a phone the longer lists (folders, teams, channels, labels) wait behind
 // one row, unless the open screen is one of them.
 const subGroups = computed(() =>
@@ -164,7 +170,7 @@ watch(hasActiveChild, expandOnActiveChild, { once: true });
       :label
       :to="linkTo"
       :getter-keys="getterKeys"
-      :unread-count="unreadCount"
+      :unread-count="closedCount"
       :is-active="isActive"
       :has-active-child="hasActiveChild"
       :expandable="hasChildren"
